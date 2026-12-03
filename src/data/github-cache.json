@@ -1,16 +1,16 @@
 {
-  "fetchedAt": "2026-12-01T19:28:11.291Z",
+  "fetchedAt": "2026-12-03T00:37:18.571Z",
   "repos": {
     "os233/flow-ledger": {
       "stars": 0,
       "forks": 0,
       "language": "JavaScript",
-      "pushedAt": "2026-11-30T11:45:56Z",
+      "pushedAt": "2026-12-01T19:28:12Z",
       "htmlUrl": "https://github.com/os233/flow-ledger"
     },
     "YYsuni/2025-blog-public": {
       "description": "开源blog，让你不写代码就开始写 blog，管理 blog 内容。无需服务器，无需费用。",
-      "stars": 1648,
+      "stars": 1650,
       "forks": 859,
       "language": "TypeScript",
       "pushedAt": "2026-11-25T09:52:43Z",
