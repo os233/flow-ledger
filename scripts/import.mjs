@@ -22,8 +22,8 @@ import { readFile, writeFile, mkdir, readdir, stat, copyFile } from 'node:fs/pro
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { XMLParser } from 'fast-xml-parser';
-import { readDecoded, splitFrontmatter, parseSimpleFrontmatter, yamlEscape, slugify, parseTags, normalizeDate, localDate, parseArgs } from './lib/content-io.mjs';
-import { createTurndown } from './lib/html-to-md.mjs';
+import { readDecoded, pickPath, splitFrontmatter, parseSimpleFrontmatter, yamlEscape, slugify, parseTags, normalizeDate, localDate, parseArgs } from './lib/content-io.mjs';
+import { createTurndown, cleanHtmlBody, toMarkdown } from './lib/html-to-md.mjs';
 import { inferProvider } from './lib/provider.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,31 +41,7 @@ turndown.addRule('wpCaption', {
   },
 });
 
-const usedSlugs = new Set();
-/** 磁盘探测：pickPath 需要跨运行防覆盖，仅靠单次运行内的内存 Set 不够 */
-const fileExists = async (p) => stat(p).then(() => true).catch(() => false);
-
-/** 目录内唯一文件名：已存在则加 -2/-3 后缀，避免多篇文章共用图片目录时同名互相覆盖 */
-async function uniqueFilename(dir, name) {
-  const ext = path.extname(name);
-  const stem = ext ? name.slice(0, -ext.length) : name;
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? name : `${stem}-${n}${ext}`;
-    if (!(await fileExists(path.join(dir, candidate)))) return candidate;
-  }
-}
-
-async function pickPath(dir, base) {
-  let candidate = base;
-  let n = 1;
-  // 同时检查本轮已用 slug 与磁盘上已有的同名文件：二次导入同标题内容时不覆盖上一次的 .md
-  while (usedSlugs.has(candidate) || (await fileExists(path.join(dir, `${candidate}.md`)))) {
-    n++;
-    candidate = `${base}-${n}`;
-  }
-  usedSlugs.add(candidate);
-  return { name: `${candidate}.md`, full: path.join(dir, `${candidate}.md`), renamed: n > 1 ? String(n) : '' };
-}
+const usedNames = new Set();
 
 /** 复制一张相对图片；成功返回目标 URL，失败返回 null 并记录损失 */
 async function copyImage(src, baseFile, slug) {
@@ -81,8 +57,8 @@ async function copyImage(src, baseFile, slug) {
     await stat(abs);
     const imgDir = path.join(MEDIA_DIR, `import-${slug}`);
     await mkdir(imgDir, { recursive: true });
-    const name = await uniqueFilename(imgDir, path.basename(abs));
-    const dest = path.join(imgDir, name);
+    const { name: stem, ext } = path.parse(abs);
+    const { name, full: dest } = await pickPath(imgDir, stem, ext);
     await copyFile(abs, dest);
     // 逐段编码文件名：encodeURI 不处理 #/?，含这些字符的文件名会生成断链 URL
     return `/media/import-${slug}/${encodeURIComponent(name)}`;
@@ -202,13 +178,8 @@ async function importHtml(file, o) {
   const date = normalizeDate(dateMatch?.[1] ?? fileDate(file), tzNote, dateMatch ? 'time/meta 标签' : '文件时间');
   notes.push(...tzNote);
 
-  // 抽取 body，避免把 head 里的脚本样式转成 Markdown
-  const body = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? text;
-  let html = body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
-  const img = await processImages(html, slugify(title) || 'html', notes, losses, file);
-  html = img.html;
-
-  const md = turndown.turndown(html).replace(/\n{3,}/g, '\n\n').trim();
+  const img = await processImages(cleanHtmlBody(text), slugify(title) || 'html', notes, losses, file);
+  const md = toMarkdown(img.html, turndown);
   const tagMatches = [...text.matchAll(/<meta[^>]+property=["']article:tag["'][^>]+content=["']([^"']+)["']/gi)].map((m) => m[1]);
   return {
     title,
@@ -258,7 +229,7 @@ async function importWxr(file, o) {
       date,
       tags: categories,
       summary: item.description ?? '',
-      body: turndown.turndown(img.html).replace(/\n{3,}/g, '\n\n').trim(),
+      body: toMarkdown(img.html, turndown),
       sourceLink: item.link ?? null,
       notes,
       losses,
@@ -366,7 +337,7 @@ async function main() {
   for (const e of entries) {
     if (e.skipped) continue;
     const slugBase = slugify(e.title) || `${type}-item`;
-    const { name, full, renamed } = await pickPath(outDir, `${e.date}-${slugBase}`);
+    const { name, full, renamed } = await pickPath(outDir, `${e.date}-${slugBase}`, '.md', usedNames);
     // archives 的 schema 必填项：sourceUrl 缺来源链接时用 new-post 同款占位符并记入报告；
     // provider 按源 frontmatter 显式值 > sourceUrl 域名推断 > unknown（交人工修正）
     let provider = null;

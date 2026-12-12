@@ -17,3 +17,13 @@ export function createTurndown() {
   });
   return td;
 }
+
+/** 只处理页面正文；批量导入还需要在转 Markdown 前单独处理图片。 */
+export function cleanHtmlBody(html) {
+  const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? html;
+  return body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+}
+
+export function toMarkdown(html, converter = createTurndown()) {
+  return converter.turndown(html).replace(/\n{3,}/g, '\n\n').trim();
+}

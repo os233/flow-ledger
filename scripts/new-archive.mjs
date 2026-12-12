@@ -23,12 +23,12 @@
  *   - originalHash 记录原文 SHA-256 指纹，快照只存 content/archives/（构建产物不含，避免草稿期被静态托管直接访问）；
  *   - 敏感信息扫描（邮箱/API key/手机号/私钥块/JWT 等）只在本机内存运行，结果仅打屏、不落盘。
  */
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, open } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readDecoded, splitFrontmatter, parseSimpleFrontmatter, yamlEscape, slugify, parseTags, normalizeDate, localDate, parseArgs } from './lib/content-io.mjs';
-import { createTurndown } from './lib/html-to-md.mjs';
+import { decodeBuffer, pickPath, splitFrontmatter, parseSimpleFrontmatter, yamlEscape, slugify, parseTags, normalizeDate, parseArgs } from './lib/content-io.mjs';
+import { cleanHtmlBody, toMarkdown } from './lib/html-to-md.mjs';
 import { inferProvider } from './lib/provider.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,13 +55,6 @@ function mdTitle(body) {
   const heading = body.match(/^#{1,6}\s+(.+)$/m)?.[1];
   const firstLine = body.split(/\r?\n/).find((l) => l.trim());
   return (heading ?? firstLine ?? '').replace(/^[#>*\s]+/, '').trim();
-}
-
-/** 抽取 body 并剥离 script/style（与 import.mjs 同策略），再转 Markdown */
-function htmlToMarkdown(html) {
-  const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? html;
-  const cleaned = body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
-  return createTurndown().turndown(cleaned).replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function maskSample(s) {
@@ -99,16 +92,33 @@ function scanSensitive(text, limit = 30) {
   return hits;
 }
 
-async function fileExists(p) {
-  return stat(p).then(() => true).catch(() => false);
+// 只读开头两条分隔线之间的元数据；正文里的 originalHash 示例不参与去重。
+async function readOriginalHash(file) {
+  const handle = await open(file, 'r');
+  try {
+    let inHeader = false;
+    const lines = [];
+    for await (const line of handle.readLines()) {
+      if (!inHeader) {
+        if (line.replace(/^\uFEFF/, '') !== '---') return;
+        inHeader = true;
+      } else if (line === '---') {
+        return parseSimpleFrontmatter(lines.join('\n')).data.originalhash;
+      } else {
+        lines.push(line);
+      }
+    }
+  } finally {
+    await handle.close();
+  }
 }
 
-/** 同名自动加 -2/-3 后缀，不覆盖已有归档 */
-async function pickPath(dir, base, ext) {
-  for (let n = 1; ; n++) {
-    const name = n === 1 ? `${base}${ext}` : `${base}-${n}${ext}`;
-    const full = path.join(dir, name);
-    if (!(await fileExists(full))) return { name, full };
+async function findArchive(originalHash) {
+  const entries = await readdir(ARCHIVE_DIR, { recursive: true, withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    if ((await readOriginalHash(file)) === originalHash) return path.relative(ROOT, file);
   }
 }
 
@@ -126,7 +136,7 @@ async function main() {
     console.error(`失败: 无法读取输入文件 ${input}`);
     process.exit(1);
   }
-  const { text, encoding } = await readDecoded(input);
+  const { text, encoding } = decodeBuffer(buf);
   const notes = [`源编码: ${encoding}`];
 
   const format = detectFormat(input, text.slice(0, 2048).toLowerCase());
@@ -135,7 +145,7 @@ async function main() {
   let fmTags = [];
   let fmSummary = '';
   if (format === 'html') {
-    bodyMd = htmlToMarkdown(text);
+    bodyMd = toMarkdown(cleanHtmlBody(text));
     fmTitle = htmlTitle(text);
     notes.push('HTML 输入已转 Markdown；快照可用 --snapshot 保存');
   } else {
@@ -195,6 +205,11 @@ async function main() {
 
   const slugBase = (typeof opts.slug === 'string' && opts.slug) || slugify(title) || 'archive';
   await mkdir(ARCHIVE_DIR, { recursive: true });
+  const existing = await findArchive(originalHash);
+  if (existing) {
+    console.log(`✓ 已归档 ${existing}，跳过重复输入；原有内容、状态和快照不变`);
+    return;
+  }
   const { name, full } = await pickPath(ARCHIVE_DIR, `${date}-${slugBase}`, '.md');
 
   const fm = [
@@ -214,13 +229,13 @@ async function main() {
     bodyMd,
     '',
   ].join('\n');
-  await writeFile(full, fm, 'utf8');
+  await writeFile(full, fm, { flag: 'wx' });
 
   // 快照：只存 content/archives/，构建产物不包含（docs/p2-charter.md 隐私影响节）
   if (opts.snapshot) {
     if (format === 'html') {
       const snap = await pickPath(ARCHIVE_DIR, `${date}-${slugBase}`, '.original.html');
-      await writeFile(snap.full, text, 'utf8');
+      await writeFile(snap.full, text, { flag: 'wx' });
       notes.push(`原始快照: content/archives/${snap.name}`);
     } else {
       notes.push('--snapshot 仅对 HTML 输入有意义：Markdown 正文即原文');

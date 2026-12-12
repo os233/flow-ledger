@@ -2,12 +2,17 @@
  * 导入/导出脚本共享工具（P1-B2/B3）。
  * 仅覆盖内容 frontmatter 的受控子集——完整校验仍由 Astro Content Collections + Zod 在构建期执行。
  */
-import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { readFile, lstat } from 'node:fs/promises';
 import iconv from 'iconv-lite';
 
 /** 读文件并检测编码：UTF-8 BOM / 声明的 charset（支持 GBK/GB18030）/ 默认 UTF-8 */
 export async function readDecoded(file) {
-  const buf = await readFile(file);
+  return decodeBuffer(await readFile(file));
+}
+
+/** 归档时复用同一份原始字节解码和计算指纹。 */
+export function decodeBuffer(buf) {
   if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
     return { text: iconv.decode(buf.subarray(3), 'utf8'), encoding: 'utf-8 (BOM)' };
   }
@@ -120,4 +125,20 @@ export function normalizeDate(input, tzNote = [], source = '') {
     tzNote.push(`日期含时区（${input} → UTC ${d.toISOString()}），记录 UTC 日期`);
   }
   return d.toISOString().slice(0, 10);
+}
+
+/** 磁盘上的重名项顺延至 -2、-3；批量导入还需保留本轮已选的文件名。 */
+export async function pickPath(dir, base, ext, reserved) {
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? `${base}${ext}` : `${base}-${n}${ext}`;
+    if (reserved?.has(name)) continue;
+    const full = path.join(dir, name);
+    try {
+      await lstat(full);
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+      reserved?.add(name);
+      return { name, full, renamed: n > 1 ? String(n) : '' };
+    }
+  }
 }
