@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -88,3 +88,96 @@ test('HTML 按输入字节去重：重复导入不新增快照，仅原始 HTML 
   assert.equal(read(date + '-chat-2.original.html'), changed);
   assert.ok(read(date + '-chat-2.md').includes('originalHash: ' + hash(changed) + '\n'));
 });
+
+const shareUrl = 'https://chatgpt.com/share/00000000-0000-4000-8000-000000000001';
+
+function shareSandbox(t) {
+  const dir = mkdtempSync(join(root, '.archive-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const name of ['lib', 'new-archive.mjs']) {
+    cpSync(join(root, 'scripts', name), join(dir, 'scripts', name), { recursive: true });
+  }
+  const archives = join(dir, 'content', 'archives');
+  const marker = join(dir, 'fetch-called');
+  writeFileSync(join(dir, 'offline.mjs'), `
+    import { writeFileSync } from 'node:fs';
+    globalThis.fetch = () => { writeFileSync('fetch-called', '1'); throw new Error('network forbidden'); };
+  `);
+  const html = `<!doctype html><html><head><title>Synthetic chat</title></head>
+    <body><main><div data-message-author-role="user"><div class="whitespace-pre-wrap">What is the answer?</div></div>
+    <div data-message-author-role="assistant"><div class="markdown">
+    <p>It is 42.</p><pre><code class="language-js">console.log(42);</code></pre>
+    </div></div></main></body></html>`;
+  writeFileSync(join(dir, 'sample.html'), html);
+  writeFileSync(join(dir, 'copy.html'), html);
+  writeFileSync(join(dir, 'login.html'), '<html><body><h1>Please log in</h1></body></html>');
+  writeFileSync(join(dir, 'empty.md'), '');
+  writeFileSync(join(dir, 'saved.md'), '# Markdown sample\n\nSaved locally.\n');
+  function run(...args) {
+    const result = spawnSync(process.execPath, ['--import', './offline.mjs', 'scripts/new-archive.mjs',
+      ...args, '--date', date], { cwd: dir, encoding: 'utf8', timeout: 15_000 });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    assert.equal(existsSync(marker), false, '本地归档不应该访问网络');
+    return result;
+  }
+  const files = () => existsSync(archives) ? readdirSync(archives).sort() : [];
+  const read = (name) => readFileSync(join(archives, name), 'utf8');
+  return { run, files, read, archives };
+}
+
+test('ChatGPT 分享来源加本地 HTML：正文、代码、来源、草稿；重复不覆盖', (t) => {
+  const { run, files, read, archives } = shareSandbox(t);
+  const first = run('--url', shareUrl + '?tracking=synthetic#fragment', 'sample.html');
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(files().length, 1);
+  const [name] = files();
+  const draft = read(name);
+  assert.match(draft, /^status: draft$/m);
+  assert.match(draft, /^provider: "?chatgpt"?$/m);
+  assert.match(draft, /^sourceUrl: "?https:\/\/chatgpt\.com\/share\/00000000-0000-4000-8000-000000000001"?$/m);
+  assert.match(draft, /What is the answer\?/);
+  assert.match(draft, /It is 42\./);
+  assert.match(draft, /\x60\x60\x60[^\n]*\nconsole\.log\(42\);\s*\x60\x60\x60/);
+  const edited = draft + '\n人工批注\n';
+  writeFileSync(join(archives, name), edited);
+  const second = run('copy.html', '--url', shareUrl);
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /已归档|跳过|重复/);
+  assert.deepEqual(files(), [name]);
+  assert.equal(read(name), edited);
+  const otherUrl = shareUrl.replace(/1$/, '2');
+  const other = run('copy.html', '--url', otherUrl);
+  assert.equal(other.status, 0, other.stderr);
+  assert.equal(files().length, 2, '不同分享来源可以归档相同本地内容');
+  assert.equal(read(name), edited);
+});
+
+test('ChatGPT 分享来源加本地 Markdown：离线生成草稿', (t) => {
+  const { run, files, read } = shareSandbox(t);
+  const result = run('saved.md', '--url', shareUrl);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(files().length, 1);
+  assert.match(read(files()[0]), /Saved locally\./);
+  assert.ok(read(files()[0]).includes(shareUrl));
+  assert.match(read(files()[0]), /^status: draft$/m);
+});
+
+for (const [label, args] of [
+  ['只有链接', ['--url', shareUrl]],
+  ['外站链接', ['saved.md', '--url', 'https://example.com/share/sample']],
+  ['非分享会话路径', ['saved.md', '--url', 'https://chatgpt.com/c/sample']],
+  ['非 HTTPS', ['saved.md', '--url', shareUrl.replace('https:', 'http:')]],
+  ['要求公开', ['saved.md', '--url', shareUrl, '--status', 'public']],
+  ['要求原始快照', ['sample.html', '--url', shareUrl, '--snapshot']],
+  ['无法识别的 HTML', ['login.html', '--url', shareUrl]],
+  ['空 Markdown', ['empty.md', '--url', shareUrl]],
+]) {
+  test('ChatGPT 本地归档拒绝：' + label + '，不写入归档', (t) => {
+    const { run, files } = shareSandbox(t);
+    const result = run(...args);
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.trim());
+    assert.deepEqual(files(), []);
+  });
+}

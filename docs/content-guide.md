@@ -114,6 +114,21 @@ npm run archive -- 对话.md --source-url https://chatgpt.com/share/xxxx --slug 
 
 发布流程：`npm run dev` 预览草稿 → 逐条核对扫描清单、`sourceUrl`/`provider` → 确认后把 `status` 改为 `public`。
 
+## ChatGPT 分享对话：从本地副本生成草稿
+
+先在浏览器手动打开分享页，确认可以阅读且你有权保存它的内容。把可见对话复制到本地 Markdown 文件，正文和代码块都能在发布前核对。然后在仓库目录运行：
+
+```bash
+npm run archive -- --url "https://chatgpt.com/share/<分享ID>" "对话.md"
+```
+
+这里的 URL 只用来标记来源，不会请求该页面、验证链接是否仍有效或读取登录态。仅接受 `https://chatgpt.com/share/<UUID>`，记录来源时去掉查询参数和片段。不接受普通对话地址或其他站点。`--url` 模式只生成草稿，不支持保存网页快照，也不能覆盖来源或提供方。
+
+- 输入为不超过 5 MiB 的本地 Markdown 或 HTML 文件。已手动保存的 HTML 也可尝试导入；只有能识别对话正文时才会写入，不转存网页脚本、图片和链接目标。若提示未识别，回到分享页手动复制正文，再用 Markdown 文件导入。
+- 同一规范化分享链接、同一份原始文件字节再次导入会跳过，不覆盖已编辑的草稿。内容变了，或分享链接不同，可分别归档。
+
+`draft` 只阻止 Astro 把条目编进站点，不能阻止别人查看公开仓库和 Git 历史。敏感对话应保存在公开仓库之外，人工核对、脱敏并确认分享权限后，再决定是否提交或发布。
+
 ## 快速开始
 
 1. 用脚本新建（推荐，自动生成合法 Frontmatter，默认 `status: draft`）：

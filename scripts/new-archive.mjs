@@ -23,12 +23,13 @@
  *   - originalHash 记录原文 SHA-256 指纹，快照只存 content/archives/（构建产物不含，避免草稿期被静态托管直接访问）；
  *   - 敏感信息扫描（邮箱/API key/手机号/私钥块/JWT 等）只在本机内存运行，结果仅打屏、不落盘。
  */
-import { readFile, writeFile, mkdir, readdir, open } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, open, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeBuffer, pickPath, splitFrontmatter, parseSimpleFrontmatter, yamlEscape, slugify, parseTags, normalizeDate, parseArgs } from './lib/content-io.mjs';
 import { cleanHtmlBody, toMarkdown } from './lib/html-to-md.mjs';
+import { canonicalShareUrl, extractLocalShare } from './lib/chatgpt-share.mjs';
 import { inferProvider } from './lib/provider.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,7 +94,7 @@ function scanSensitive(text, limit = 30) {
 }
 
 // 只读开头两条分隔线之间的元数据；正文里的 originalHash 示例不参与去重。
-async function readOriginalHash(file) {
+async function readArchiveHeader(file) {
   const handle = await open(file, 'r');
   try {
     let inHeader = false;
@@ -103,7 +104,7 @@ async function readOriginalHash(file) {
         if (line.replace(/^\uFEFF/, '') !== '---') return;
         inHeader = true;
       } else if (line === '---') {
-        return parseSimpleFrontmatter(lines.join('\n')).data.originalhash;
+        return parseSimpleFrontmatter(lines.join('\n')).data;
       } else {
         lines.push(line);
       }
@@ -113,26 +114,67 @@ async function readOriginalHash(file) {
   }
 }
 
-async function findArchive(originalHash) {
+async function findArchive(originalHash, shareUrl) {
   const entries = await readdir(ARCHIVE_DIR, { recursive: true, withFileTypes: true });
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
     const file = path.join(entry.parentPath, entry.name);
-    if ((await readOriginalHash(file)) === originalHash) return path.relative(ROOT, file);
+    const header = await readArchiveHeader(file);
+    if (header?.originalhash === originalHash && (!shareUrl || header.sourceurl === shareUrl)) return path.relative(ROOT, file);
   }
 }
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  const offlineShare = Object.hasOwn(opts, 'url');
+  let shareUrl;
+  if (offlineShare) {
+    shareUrl = canonicalShareUrl(opts.url);
+    if (opts._.length !== 1 || !/\.(md|markdown|html?)$/i.test(opts._[0])) {
+      throw new Error('--url 需要一个本地 Markdown 或 HTML 文件；不会联网读取链接');
+    }
+    if ((Object.hasOwn(opts, 'status') && opts.status !== 'draft') ||
+        ['snapshot', 'provider', 'source-url'].some((key) => Object.hasOwn(opts, key))) {
+      throw new Error('--url 只生成草稿，不支持 --snapshot、--provider 或 --source-url');
+    }
+    if (Object.hasOwn(opts, 'slug') && (typeof opts.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(opts.slug))) {
+      throw new Error('--slug 仅允许小写英文、数字与单个连字符分段');
+    }
+  }
   if (!opts._.length || opts._[0] === true) {
     console.error('用法: npm run archive -- <Markdown/HTML 文件> [--source-url <url>] [--provider claude] [--title "标题"] [--tags a,b] [--snapshot]');
+    console.error('离线分享归档: npm run archive -- --url <官方 ChatGPT 分享链接> <本地 Markdown/HTML 文件>');
     process.exit(1);
   }
   const input = path.resolve(opts._[0]);
   let buf;
   try {
-    buf = await readFile(input);
-  } catch {
+    if (offlineShare) {
+      const maxBytes = 5 * 1024 * 1024;
+      const checkLocalFile = (info) => {
+        if (!info.isFile() || info.size > maxBytes) throw new Error('仅接受不超过 5 MiB 的普通本地文件');
+      };
+      checkLocalFile(await stat(input));
+      const file = await open(input, 'r');
+      try {
+        checkLocalFile(await file.stat());
+        const bytes = Buffer.alloc(maxBytes + 1);
+        let n = 0;
+        while (n < bytes.length) {
+          const { bytesRead } = await file.read(bytes, n, bytes.length - n);
+          if (!bytesRead) break;
+          n += bytesRead;
+        }
+        if (n > maxBytes) throw new Error('仅接受不超过 5 MiB 的普通本地文件');
+        buf = bytes.subarray(0, n);
+      } finally {
+        await file.close();
+      }
+    } else {
+      buf = await readFile(input);
+    }
+  } catch (err) {
+    if (offlineShare) throw new Error(`无法读取本地分享文件：${err.code || err.message}`);
     console.error(`失败: 无法读取输入文件 ${input}`);
     process.exit(1);
   }
@@ -144,7 +186,10 @@ async function main() {
   let fmTitle;
   let fmTags = [];
   let fmSummary = '';
-  if (format === 'html') {
+  if (offlineShare && format === 'html') {
+    ({ body: bodyMd, title: fmTitle } = extractLocalShare(text));
+    notes.push('已离线提取本地 HTML 中可识别的对话文字，不保留网页快照');
+  } else if (format === 'html') {
     bodyMd = toMarkdown(cleanHtmlBody(text));
     fmTitle = htmlTitle(text);
     notes.push('HTML 输入已转 Markdown；快照可用 --snapshot 保存');
@@ -171,8 +216,8 @@ async function main() {
   }
 
   // 来源：sourceUrl 是 schema 必填项
-  let sourceUrl = typeof opts['source-url'] === 'string' ? opts['source-url'] : '';
-  let provider = typeof opts.provider === 'string' ? opts.provider : '';
+  let sourceUrl = shareUrl ?? (typeof opts['source-url'] === 'string' ? opts['source-url'] : '');
+  let provider = offlineShare ? 'chatgpt' : typeof opts.provider === 'string' ? opts.provider : '';
   if (sourceUrl) {
     if (!/^https?:\/\//i.test(sourceUrl)) {
       console.error(`失败: --source-url 必须是完整 URL（含 http(s)://），收到 "${sourceUrl}"`);
@@ -205,7 +250,7 @@ async function main() {
 
   const slugBase = (typeof opts.slug === 'string' && opts.slug) || slugify(title) || 'archive';
   await mkdir(ARCHIVE_DIR, { recursive: true });
-  const existing = await findArchive(originalHash);
+  const existing = await findArchive(originalHash, shareUrl);
   if (existing) {
     console.log(`✓ 已归档 ${existing}，跳过重复输入；原有内容、状态和快照不变`);
     return;
