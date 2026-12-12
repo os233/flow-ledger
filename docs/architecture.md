@@ -79,6 +79,10 @@ GitHub Pages 项目站点部署在 `<owner>.github.io/flow-ledger/` 子路径下
 
 仓库规范：`main` 始终可发布；功能走 `feat/<name>` 分支 PR 合并；Conventional Commits；Dependabot（npm + actions）周更。
 
+## ChatGPT 分享来源的离线归档
+
+`npm run archive -- --url <ChatGPT 分享链接> <本地文件>` 复用归档 CLI。链接只作为规范化的来源元数据，脚本不发网络请求。本地 HTML 由现有锁文件中的 Domino 解析（显式声明直接开发依赖），不执行网页脚本或加载资源。归档仍使用现有 Markdown schema，默认且仅允许草稿。
+
 ## 后续阶段的接入点
 
 - **P1（已完成）**：新建/导入/导出脚本、PR 预览部署、Pagefind 索引（build 后挂 `pagefind`，CJK extended 构建），验收见 [p1-acceptance.md](p1-acceptance.md)。
