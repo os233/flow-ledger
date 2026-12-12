@@ -73,7 +73,7 @@ GitHub Pages 项目站点部署在 `<owner>.github.io/flow-ledger/` 子路径下
 
 | 工作流 | 触发 | 步骤 |
 | --- | --- | --- |
-| CI | PR | npm ci → sync+check+build → check-links |
+| CI | PR | npm ci → 归档 CLI 回归 → sync+check+build → check-links |
 | Deploy | push main / 手动 | npm ci → build（注入 SITE/BASE_PATH）→ check-links → upload → deploy-pages |
 | Refresh GitHub data | 每日定时 / 手动 | fetch 数据 → 有变化则提交 → 提交后触发 Deploy |
 
@@ -81,7 +81,7 @@ GitHub Pages 项目站点部署在 `<owner>.github.io/flow-ledger/` 子路径下
 
 ## ChatGPT 分享来源的离线归档
 
-`npm run archive -- --url <ChatGPT 分享链接> <本地文件>` 复用归档 CLI。链接只作为规范化的来源元数据，脚本不发网络请求。本地 HTML 由现有锁文件中的 Domino 解析（显式声明直接开发依赖），不执行网页脚本或加载资源。归档仍使用现有 Markdown schema，默认且仅允许草稿。
+`npm run archive -- --url <ChatGPT 分享链接> <本地文件>` 复用归档 CLI。链接只作为规范化的来源元数据，脚本不发网络请求。指定 `-` 则读取不超过 5 MiB 的 UTF-8 Markdown 标准输入。本地 HTML 由现有锁文件中的 Domino 解析（显式声明直接开发依赖），不执行网页脚本或加载资源。归档仍使用现有 Markdown schema，默认且仅允许草稿。
 
 ## 后续阶段的接入点
 

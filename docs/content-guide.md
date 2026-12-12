@@ -122,6 +122,14 @@ npm run archive -- 对话.md --source-url https://chatgpt.com/share/xxxx --slug 
 npm run archive -- --url "https://chatgpt.com/share/<分享ID>" "对话.md"
 ```
 
+如果已经把 Markdown 正文复制到剪贴板，可直接从管道导入，不必先建文件。Windows **PowerShell 7**：
+
+```powershell
+Get-Clipboard -Raw | npm.cmd run archive -- --url "https://chatgpt.com/share/<分享ID>" -
+```
+
+末尾的 `-` 表示读标准输入，按 UTF-8 Markdown 处理，最多 5 MiB；仅在 `--url` 模式有效。其他终端可用自身的剪贴板工具输出 UTF-8 文本后接同一个管道；旧版 Windows PowerShell 建议继续使用本地文件方式。空白、非 UTF-8 或超限输入都不会写入草稿。去重按收到的字节计算，若终端改动了换行，指纹也会变化。
+
 这里的 URL 只用来标记来源，不会请求该页面、验证链接是否仍有效或读取登录态。仅接受 `https://chatgpt.com/share/<UUID>`，记录来源时去掉查询参数和片段。不接受普通对话地址或其他站点。`--url` 模式只生成草稿，不支持保存网页快照，也不能覆盖来源或提供方。
 
 - 输入为不超过 5 MiB 的本地 Markdown 或 HTML 文件。已手动保存的 HTML 也可尝试导入；只有能识别对话正文时才会写入，不转存网页脚本、图片和链接目标。若提示未识别，回到分享页手动复制正文，再用 Markdown 文件导入。
