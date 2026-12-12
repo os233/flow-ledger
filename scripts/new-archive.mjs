@@ -3,6 +3,7 @@
  *
  * 用法：
  *   npm run archive -- <文件> [选项]
+ *   npm run archive -- --url <ChatGPT 分享链接> <本地文件或 ->
  *
  * 输入：AI 分享页手工复制保存的 Markdown 或 HTML 文件（自动识别格式，HTML 自动转 Markdown）。
  *
@@ -34,6 +35,7 @@ import { inferProvider } from './lib/provider.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHIVE_DIR = path.join(ROOT, 'content', 'archives');
+const MAX_SHARE_BYTES = 5 * 1024 * 1024;
 
 function detectFormat(file, head) {
   if (/\.(md|markdown)$/i.test(file)) return 'markdown';
@@ -124,14 +126,29 @@ async function findArchive(originalHash, shareUrl) {
   }
 }
 
+async function readShareStdin() {
+  if (process.stdin.isTTY) {
+    throw new Error('请通过管道或重定向传入 Markdown，或直接指定本地文件');
+  }
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of process.stdin) {
+    size += chunk.length;
+    if (size > MAX_SHARE_BYTES) throw new Error('标准输入不能超过 5 MiB');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const offlineShare = Object.hasOwn(opts, 'url');
+  const fromStdin = offlineShare && opts._[0] === '-';
   let shareUrl;
   if (offlineShare) {
     shareUrl = canonicalShareUrl(opts.url);
-    if (opts._.length !== 1 || !/\.(md|markdown|html?)$/i.test(opts._[0])) {
-      throw new Error('--url 需要一个本地 Markdown 或 HTML 文件；不会联网读取链接');
+    if (opts._.length !== 1 || (!fromStdin && !/\.(md|markdown|html?)$/i.test(opts._[0]))) {
+      throw new Error('--url 需要一个本地 Markdown/HTML 文件，或使用 - 读取管道 Markdown；不会联网');
     }
     if ((Object.hasOwn(opts, 'status') && opts.status !== 'draft') ||
         ['snapshot', 'provider', 'source-url'].some((key) => Object.hasOwn(opts, key))) {
@@ -143,29 +160,30 @@ async function main() {
   }
   if (!opts._.length || opts._[0] === true) {
     console.error('用法: npm run archive -- <Markdown/HTML 文件> [--source-url <url>] [--provider claude] [--title "标题"] [--tags a,b] [--snapshot]');
-    console.error('离线分享归档: npm run archive -- --url <官方 ChatGPT 分享链接> <本地 Markdown/HTML 文件>');
+    console.error('离线分享归档: npm run archive -- --url <官方 ChatGPT 分享链接> <本地 Markdown/HTML 文件或 ->');
     process.exit(1);
   }
-  const input = path.resolve(opts._[0]);
+  const input = fromStdin ? 'clipboard.md' : path.resolve(opts._[0]);
   let buf;
   try {
-    if (offlineShare) {
-      const maxBytes = 5 * 1024 * 1024;
+    if (fromStdin) {
+      buf = await readShareStdin();
+    } else if (offlineShare) {
       const checkLocalFile = (info) => {
-        if (!info.isFile() || info.size > maxBytes) throw new Error('仅接受不超过 5 MiB 的普通本地文件');
+        if (!info.isFile() || info.size > MAX_SHARE_BYTES) throw new Error('仅接受不超过 5 MiB 的普通本地文件');
       };
       checkLocalFile(await stat(input));
       const file = await open(input, 'r');
       try {
         checkLocalFile(await file.stat());
-        const bytes = Buffer.alloc(maxBytes + 1);
+        const bytes = Buffer.alloc(MAX_SHARE_BYTES + 1);
         let n = 0;
         while (n < bytes.length) {
           const { bytesRead } = await file.read(bytes, n, bytes.length - n);
           if (!bytesRead) break;
           n += bytesRead;
         }
-        if (n > maxBytes) throw new Error('仅接受不超过 5 MiB 的普通本地文件');
+        if (n > MAX_SHARE_BYTES) throw new Error('仅接受不超过 5 MiB 的普通本地文件');
         buf = bytes.subarray(0, n);
       } finally {
         await file.close();
@@ -174,11 +192,22 @@ async function main() {
       buf = await readFile(input);
     }
   } catch (err) {
+    if (fromStdin) throw new Error('无法读取标准输入：' + (err.code || err.message));
     if (offlineShare) throw new Error(`无法读取本地分享文件：${err.code || err.message}`);
     console.error(`失败: 无法读取输入文件 ${input}`);
     process.exit(1);
   }
-  const { text, encoding } = decodeBuffer(buf);
+  let decoded;
+  if (fromStdin) {
+    try {
+      decoded = { text: new TextDecoder('utf-8', { fatal: true }).decode(buf), encoding: 'UTF-8（标准输入）' };
+    } catch {
+      throw new Error('标准输入必须是 UTF-8 文本，请检查终端的管道编码或改用本地文件');
+    }
+  } else {
+    decoded = decodeBuffer(buf);
+  }
+  const { text, encoding } = decoded;
   const notes = [`源编码: ${encoding}`];
 
   const format = detectFormat(input, text.slice(0, 2048).toLowerCase());
@@ -211,7 +240,7 @@ async function main() {
     }
   }
   if (!bodyMd) {
-    console.error('失败: 转换后正文为空，请检查输入文件内容');
+    console.error('失败: 转换后正文为空，请检查输入内容');
     process.exit(1);
   }
 

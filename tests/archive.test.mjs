@@ -113,9 +113,9 @@ function shareSandbox(t) {
   writeFileSync(join(dir, 'login.html'), '<html><body><h1>Please log in</h1></body></html>');
   writeFileSync(join(dir, 'empty.md'), '');
   writeFileSync(join(dir, 'saved.md'), '# Markdown sample\n\nSaved locally.\n');
-  function run(...args) {
+  function invoke(input, args) {
     const result = spawnSync(process.execPath, ['--import', './offline.mjs', 'scripts/new-archive.mjs',
-      ...args, '--date', date], { cwd: dir, encoding: 'utf8', timeout: 15_000 });
+      ...args, '--date', date], { cwd: dir, input, encoding: 'utf8', timeout: 15_000 });
     assert.ifError(result.error);
     assert.equal(result.signal, null);
     assert.equal(existsSync(marker), false, '本地归档不应该访问网络');
@@ -123,7 +123,9 @@ function shareSandbox(t) {
   }
   const files = () => existsSync(archives) ? readdirSync(archives).sort() : [];
   const read = (name) => readFileSync(join(archives, name), 'utf8');
-  return { run, files, read, archives };
+  const run = (...args) => invoke(undefined, args);
+  const pipe = (input, ...args) => invoke(input, args);
+  return { run, pipe, files, read, archives };
 }
 
 test('ChatGPT 分享来源加本地 HTML：正文、代码、来源、草稿；重复不覆盖', (t) => {
@@ -181,3 +183,46 @@ for (const [label, args] of [
     assert.deepEqual(files(), []);
   });
 }
+
+test('管道归档：保留中文和代码块，只写草稿；相同输入重导会跳过', (t) => {
+  const { pipe, files, read } = shareSandbox(t);
+  const input = '# 剪贴板样例\n\n中文对话。\n\n```js\nconsole.log(42);\n```\n';
+  const first = pipe(input, '--url', shareUrl + '?tracking=synthetic', '-');
+  assert.equal(first.status, 0, first.stderr);
+  const [name] = files();
+  assert.ok(name);
+  const draft = read(name);
+  assert.match(draft, /^status: draft$/m);
+  assert.ok(draft.includes(input.trim()));
+  assert.ok(draft.includes(shareUrl));
+  assert.ok(draft.includes('originalHash: ' + hash(input)));
+  const second = pipe(input, '--url', shareUrl, '-');
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /跳过/);
+  assert.deepEqual(files(), [name]);
+  assert.equal(read(name), draft);
+});
+
+test('管道归档：空白输入失败且不写入归档', (t) => {
+  const { pipe, files } = shareSandbox(t);
+  const result = pipe('  \n\t\n', '--url', shareUrl, '-');
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /正文为空/);
+  assert.deepEqual(files(), []);
+});
+
+test('管道归档：超出 5 MiB 的输入失败且不写入归档', (t) => {
+  const { pipe, files } = shareSandbox(t);
+  const result = pipe(Buffer.alloc(5 * 1024 * 1024 + 1, 97), '--url', shareUrl, '-');
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /5 MiB/);
+  assert.deepEqual(files(), []);
+});
+
+test('管道归档：拒绝非 UTF-8 输入，不静默损坏中文', (t) => {
+  const { pipe, files } = shareSandbox(t);
+  const result = pipe(Buffer.from([0xff]), '--url', shareUrl, '-');
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /UTF-8/);
+  assert.deepEqual(files(), []);
+});
