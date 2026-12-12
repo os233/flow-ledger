@@ -107,11 +107,35 @@ npm run archive -- 对话.md --source-url https://chatgpt.com/share/xxxx --slug 
 
 - 自动识别 Markdown/HTML，HTML 自动转 Markdown；`<iframe>` 等无法保留的元素留占位注释；
 - 生成完整 archives Frontmatter：`sourceUrl`（缺省写占位符，须修正后才能公开）、`provider`（可按 sourceUrl 域名推断）、`capturedAt`、`format`、`originalHash`（原文 SHA-256 指纹）；
+- `npm run archive` 按原始文件字节的 SHA-256 识别重复：文件改名后仍会跳过，不覆盖已有条目，也不另存快照；同标题但原文不同仍可分别归档。没有 `originalHash` 的旧条目不参与判断；批量 `npm run import` 的行为不变。
 - 一律默认 `status: draft`，绝不自动公开；
 - 本机正则扫描疑似邮箱、API key、手机号、私钥块、JWT 等，逐条提示人工核对；
 - `--snapshot` 把原始 HTML 存到 `content/archives/`（构建产物不包含，仅入 Git 保存）——**不要**把快照放进 `public/media/`，静态托管下未引用文件也能被直接 URL 访问。
 
 发布流程：`npm run dev` 预览草稿 → 逐条核对扫描清单、`sourceUrl`/`provider` → 确认后把 `status` 改为 `public`。
+
+## ChatGPT 分享对话：从本地副本生成草稿
+
+先在浏览器手动打开分享页，确认可以阅读且你有权保存它的内容。把可见对话复制到本地 Markdown 文件，正文和代码块都能在发布前核对。然后在仓库目录运行：
+
+```bash
+npm run archive -- --url "https://chatgpt.com/share/<分享ID>" "对话.md"
+```
+
+如果已经把 Markdown 正文复制到剪贴板，可直接从管道导入，不必先建文件。Windows **PowerShell 7**：
+
+```powershell
+Get-Clipboard -Raw | npm.cmd run archive -- --url "https://chatgpt.com/share/<分享ID>" -
+```
+
+末尾的 `-` 表示读标准输入，按 UTF-8 Markdown 处理，最多 5 MiB；仅在 `--url` 模式有效。其他终端可用自身的剪贴板工具输出 UTF-8 文本后接同一个管道；旧版 Windows PowerShell 建议继续使用本地文件方式。空白、非 UTF-8 或超限输入都不会写入草稿。去重按收到的字节计算，若终端改动了换行，指纹也会变化。
+
+这里的 URL 只用来标记来源，不会请求该页面、验证链接是否仍有效或读取登录态。仅接受 `https://chatgpt.com/share/<UUID>`，记录来源时去掉查询参数和片段。不接受普通对话地址或其他站点。`--url` 模式只生成草稿，不支持保存网页快照，也不能覆盖来源或提供方。
+
+- 输入为不超过 5 MiB 的本地 Markdown 或 HTML 文件。已手动保存的 HTML 也可尝试导入；只有能识别对话正文时才会写入，不转存网页脚本、图片和链接目标。若提示未识别，回到分享页手动复制正文，再用 Markdown 文件导入。
+- 同一规范化分享链接、同一份原始文件字节再次导入会跳过，不覆盖已编辑的草稿。内容变了，或分享链接不同，可分别归档。
+
+`draft` 只阻止 Astro 把条目编进站点，不能阻止别人查看公开仓库和 Git 历史。敏感对话应保存在公开仓库之外，人工核对、脱敏并确认分享权限后，再决定是否提交或发布。
 
 ## 快速开始
 

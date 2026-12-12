@@ -1,4 +1,4 @@
-# CI：类型检查、构建、内部链接与内容可见性检查（计划书 P0）
+# CI：归档回归、类型检查、构建、内部链接与内容可见性检查（计划书 P0）
 name: CI
 
 on:
@@ -28,6 +28,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Test archive CLI
+        run: node --test tests/archive.test.mjs
 
       - name: Type check & build
         run: npm run build

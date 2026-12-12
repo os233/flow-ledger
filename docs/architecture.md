@@ -73,14 +73,18 @@ GitHub Pages 项目站点部署在 `<owner>.github.io/flow-ledger/` 子路径下
 
 | 工作流 | 触发 | 步骤 |
 | --- | --- | --- |
-| CI | PR | npm ci → sync+check+build → check-links |
+| CI | PR | npm ci → 归档 CLI 回归 → sync+check+build → check-links |
 | Deploy | push main / 手动 | npm ci → build（注入 SITE/BASE_PATH）→ check-links → upload → deploy-pages |
 | Refresh GitHub data | 每日定时 / 手动 | fetch 数据 → 有变化则提交 → 提交后触发 Deploy |
 
 仓库规范：`main` 始终可发布；功能走 `feat/<name>` 分支 PR 合并；Conventional Commits；Dependabot（npm + actions）周更。
 
+## ChatGPT 分享来源的离线归档
+
+`npm run archive -- --url <ChatGPT 分享链接> <本地文件>` 复用归档 CLI。链接只作为规范化的来源元数据，脚本不发网络请求。指定 `-` 则读取不超过 5 MiB 的 UTF-8 Markdown 标准输入。本地 HTML 由现有锁文件中的 Domino 解析（显式声明直接开发依赖），不执行网页脚本或加载资源。归档仍使用现有 Markdown schema，默认且仅允许草稿。
+
 ## 后续阶段的接入点
 
 - **P1（已完成）**：新建/导入/导出脚本、PR 预览部署、Pagefind 索引（build 后挂 `pagefind`，CJK extended 构建），验收见 [p1-acceptance.md](p1-acceptance.md)。
-- **P2（首批已实施）**：手工归档流 `scripts/new-archive.mjs`（`npm run archive`）——粘贴的 Markdown/HTML 转换为 `content/archives/` 草稿，带完整 archives frontmatter、敏感信息正则扫描与可选原始快照（门槛与裁剪决策见 [p2-charter.md](p2-charter.md)）。Cloudflare Worker 在线解析、逐平台适配器与 LLM 增强仍为**规划**，落地时产出标准 Markdown 落到 `content/archives/`（经 PR 确认），复用 archives schema 的 `sourceUrl/provider/capturedAt/format/originalHash`。
+- **P2（首批已实施）**：手工归档流 `scripts/new-archive.mjs`（`npm run archive`）——粘贴的 Markdown/HTML 转换为 `content/archives/` 草稿，带完整 archives frontmatter、原始字节指纹去重、敏感信息正则扫描与可选原始快照（门槛与裁剪决策见 [p2-charter.md](p2-charter.md)）。Cloudflare Worker 在线解析、逐平台适配器与 LLM 增强仍为**规划**，落地时产出标准 Markdown 落到 `content/archives/`（经 PR 确认），复用 archives schema 的 `sourceUrl/provider/capturedAt/format/originalHash`。
 - **P3**：主题以 npm 包或 GitHub 仓库形式提供令牌与 slot 组件，`theme-manifest.json` 登记元数据；安装走 PR + 许可证扫描 + 构建回归。

@@ -24,7 +24,7 @@
 - **订阅与发现**：RSS 订阅源与 sitemap 自动生成；Shiki 代码高亮。
 - **GitHub 项目卡片**：Stars/Forks 等数据读取构建期缓存，站点构建不依赖网络；缓存每日由 GitHub Actions 定时刷新。
 - **写作导入导出（P1）**：从 HTML/Markdown 导入内容、按 slug 或全站导出 ZIP、脚手架新建内容。
-- **AI 对话手工归档（P2 首批）**：将对话分享内容整理为符合 schema 的归档条目。
+- **AI 对话手工归档（P2 首批）**：将对话分享内容整理为符合 schema 的归档条目；重复导入字节完全相同的原文会提示并跳过。 支持用 ChatGPT 公开分享链接作为本地草稿的来源，不会抓取网页。
 - **阅读体验**：View Transitions 页面切换过渡、响应式布局、浅色/深色主题跟随系统。
 
 技术栈：Astro 7 + TypeScript + Tailwind CSS 4，静态输出，部署于 GitHub Pages（子路径 `/flow-ledger/`）。
@@ -73,6 +73,7 @@ npm run dev   # 启动开发服务器 http://127.0.0.1:4321/flow-ledger/
 | `npm run check:visibility` | private/draft 不进产物的回归检查（需先 `build`） |
 | `npm run new` | 新建内容（脚手架，默认 `status: draft`） |
 | `npm run archive` | AI 对话手工归档（P2 首批） |
+| `node --test tests/archive.test.mjs` | 在隔离目录中运行手工归档回归测试 |
 | `npm run import` | 导入 HTML/Markdown 为内容文件（P1） |
 | `npm run export` | 导出单篇或全站 ZIP（P1） |
 | `npm run fetch:github` | 刷新 GitHub 项目卡片缓存（可选，无需 token，匿名限额每小时 60 次） |
@@ -82,6 +83,7 @@ npm run dev   # 启动开发服务器 http://127.0.0.1:4321/flow-ledger/
 ```bash
 npm run new -- posts "我的新文章" --slug my-post --tags a,b    # 新建内容（默认草稿）
 npm run archive -- 对话.md --source-url <分享链接>              # 归档 AI 对话
+npm run archive -- --url <ChatGPT分享链接> 对话.md               # 用本地副本归档为 ChatGPT 草稿
 npm run import -- <文件或目录> --type posts                     # 导入内容
 npm run export -- <slug>                                       # 导出单篇
 npm run export -- --all --with-drafts                          # 导出全站（含草稿）
@@ -97,7 +99,7 @@ npm run export -- --all --with-drafts                          # 导出全站（
 
 | 工作流 | 触发 | 作用 |
 | --- | --- | --- |
-| CI | PR | 类型检查、构建、内部链接与内容可见性检查 |
+| CI | PR | 归档回归、类型检查、构建、内部链接与内容可见性检查 |
 | Deploy | push main | 构建并部署到 GitHub Pages |
 | PR Preview | PR 打开/更新/关闭 | 预览部署到 `preview/pr-<编号>/` 子路径并评论链接；关闭时自动清理 |
 | Refresh GitHub data | 每日定时 | 刷新项目卡片的 Stars/Forks 等缓存数据 |
