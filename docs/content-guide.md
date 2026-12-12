@@ -107,6 +107,7 @@ npm run archive -- 对话.md --source-url https://chatgpt.com/share/xxxx --slug 
 
 - 自动识别 Markdown/HTML，HTML 自动转 Markdown；`<iframe>` 等无法保留的元素留占位注释；
 - 生成完整 archives Frontmatter：`sourceUrl`（缺省写占位符，须修正后才能公开）、`provider`（可按 sourceUrl 域名推断）、`capturedAt`、`format`、`originalHash`（原文 SHA-256 指纹）；
+- `npm run archive` 按原始文件字节的 SHA-256 识别重复：文件改名后仍会跳过，不覆盖已有条目，也不另存快照；同标题但原文不同仍可分别归档。没有 `originalHash` 的旧条目不参与判断；批量 `npm run import` 的行为不变。
 - 一律默认 `status: draft`，绝不自动公开；
 - 本机正则扫描疑似邮箱、API key、手机号、私钥块、JWT 等，逐条提示人工核对；
 - `--snapshot` 把原始 HTML 存到 `content/archives/`（构建产物不包含，仅入 Git 保存）——**不要**把快照放进 `public/media/`，静态托管下未引用文件也能被直接 URL 访问。
