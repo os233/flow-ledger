@@ -1,5 +1,5 @@
 ---
-import { ClientRouter } from 'astro:transitions';
+import { ClientRouter, fade } from 'astro:transitions';
 import Header from '@/components/Header.astro';
 import MobileDrawer from '@/components/MobileDrawer.astro';
 import Footer from '@/components/Footer.astro';
@@ -41,13 +41,19 @@ const noindex = process.env.PUBLIC_NOINDEX === '1';
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" transition:name="root" transition:animate={fade({ duration: "0.12s" })}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <!-- 客户端导航（View Transitions）：切换页面更连贯，交互脚本需对 swap 安全 -->
     <ClientRouter />
+    <style is:inline>
+      /* 同时缩短浏览器的根快照组，否则它会继续等待默认时长。 */
+      @media (prefers-reduced-motion: no-preference) {
+        ::view-transition-group(root) { animation-duration: 120ms; }
+      }
+    </style>
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     {noindex && <meta name="robots" content="noindex" />}
@@ -152,7 +158,7 @@ const noindex = process.env.PUBLIC_NOINDEX === '1';
 
         const openSearch = () => {
           if (window.location.pathname.startsWith(`${BASE}/search`)) {
-            document.querySelector<HTMLInputElement>('.pagefind-ui__search-input')?.focus();
+            document.querySelector<HTMLInputElement>('#site-search')?.focus();
             return;
           }
           window.location.href = `${BASE}/search/?focus=1`;

@@ -48,6 +48,7 @@ const nav = links.map((l) => ({ ...l, active: isNavActive(path, l.href) }));
         <li>
           <a
             href={l.href}
+              data-astro-prefetch="tap"
             aria-current={l.active ? 'page' : undefined}
             class:list={[
               'block rounded-card px-3 py-2.5 transition-colors',

@@ -62,23 +62,6 @@
   --color-overlay: rgb(0 0 0 / 0.7);
 }
 
-/*
- * Pagefind UI 对接设计令牌（明暗随 .dark 自动切换）。
- * pagefind-ui.css 自带 :root 默认值，且在站点样式之后于 <body> 内加载；
- * 同特异性下会压掉 :root 中的覆盖，故用 :root:root 提高特异性保证生效。
- */
-:root:root {
-  --pagefind-ui-scale: 0.95;
-  --pagefind-ui-primary: var(--color-accent);
-  --pagefind-ui-text: var(--color-text);
-  --pagefind-ui-background: var(--color-bg-raised);
-  --pagefind-ui-border: var(--color-border);
-  --pagefind-ui-tag: var(--color-bg-muted);
-  --pagefind-ui-border-width: 1px;
-  --pagefind-ui-border-radius: var(--radius-card);
-  --pagefind-ui-font: var(--font-sans);
-}
-
 @theme inline {
   --color-bg: var(--color-bg);
   --color-raised: var(--color-bg-raised);
@@ -444,9 +427,3 @@ a.ui-button.ui-button-primary:hover { text-decoration: underline; text-underline
     padding: 1rem;
   }
 }
-
-.search-surface { padding: clamp(.9rem, 3.25vw, 1.8rem); }
-#search .pagefind-ui__search-input { border-radius: var(--radius-pill); }
-#search .pagefind-ui__result-title a { color: var(--color-link); overflow-wrap: anywhere; }
-#search .pagefind-ui__result-excerpt { color: var(--color-text-secondary); overflow-wrap: anywhere; }
-#search .pagefind-ui__button { border-radius: var(--radius-pill); }

@@ -12,6 +12,8 @@ const base = process.env.BASE_PATH ?? '/flow-ledger';
 export default defineConfig({
   site,
   base,
+  // ClientRouter 不再预取所有链接：只给明确的主导航入口预取。
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   integrations: [mdx(), sitemap()],
   markdown: {
     shikiConfig: {
@@ -24,6 +26,10 @@ export default defineConfig({
     },
   },
   vite: {
+    // 小的页面专用 CSS 随 HTML 送达；共享样式仍独立缓存，其他资源阈值不变。
+    build: {
+      assetsInlineLimit: (path, contents) => path.endsWith('.css') ? contents.length < 8 * 1024 : undefined,
+    },
     plugins: [tailwindcss()],
   },
 });
