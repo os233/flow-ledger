@@ -6,14 +6,14 @@
 
 [逛逛示例站](https://os233.github.io/flow-ledger/) · [本地运行](#本地运行) · [写作与归档](#写作与归档)
 
-![流水账首页：速记、归档、项目和文章汇成一条时间流](docs/images/home.png)
+![流水账首页：速记、归档、项目和文章汇成一条时间流](docs/images/home.webp)
 
 <details>
 <summary>看看速记列表和项目卡片</summary>
 
-![灵感速记列表](docs/images/notes.png)
+![灵感速记列表](docs/images/notes.webp)
 
-![GitHub 项目卡片](docs/images/projects.png)
+![GitHub 项目卡片](docs/images/projects.webp)
 
 </details>
 
