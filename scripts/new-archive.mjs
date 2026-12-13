@@ -24,7 +24,7 @@
  *   - originalHash 记录原文 SHA-256 指纹，快照只存 content/archives/（构建产物不含，避免草稿期被静态托管直接访问）；
  *   - 敏感信息扫描（邮箱/API key/手机号/私钥块/JWT 等）只在本机内存运行，结果仅打屏、不落盘。
  */
-import { readFile, writeFile, mkdir, readdir, open, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, open, stat, lstat, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -284,7 +284,18 @@ async function main() {
     console.log(`✓ 已归档 ${existing}，跳过重复输入；原有内容、状态和快照不变`);
     return;
   }
-  const { name, full } = await pickPath(ARCHIVE_DIR, `${date}-${slugBase}`, '.md');
+  const reserved = new Set();
+  let target, snapshotName, snapshotPath;
+  for (;;) {
+    target = await pickPath(ARCHIVE_DIR, `${date}-${slugBase}`, '.md', reserved);
+    snapshotName = target.name.replace(/\.md$/, '.original.html');
+    snapshotPath = path.join(ARCHIVE_DIR, snapshotName);
+    try { await lstat(snapshotPath); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      break;
+    }
+  }
+  const { name, full } = target;
 
   const fm = [
     '---',
@@ -308,9 +319,20 @@ async function main() {
   // 快照：只存 content/archives/，构建产物不包含（docs/p2-charter.md 隐私影响节）
   if (opts.snapshot) {
     if (format === 'html') {
-      const snap = await pickPath(ARCHIVE_DIR, `${date}-${slugBase}`, '.original.html');
-      await writeFile(snap.full, text, { flag: 'wx' });
-      notes.push(`原始快照: content/archives/${snap.name}`);
+      let file;
+      try {
+        file = await open(snapshotPath, 'wx');
+        await file.writeFile(buf);
+        await file.close();
+      } catch (error) {
+        if (file) {
+          await file.close().catch(() => {});
+          await rm(snapshotPath, { force: true });
+        }
+        await rm(full, { force: true });
+        throw error;
+      }
+      notes.push(`原始快照: content/archives/${snapshotName}`);
     } else {
       notes.push('--snapshot 仅对 HTML 输入有意义：Markdown 正文即原文');
     }
