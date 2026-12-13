@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * dark: 工具类变体绑定到 .dark 类切换（ThemeToggle 手动三态），
+ * dark: 工具类变体绑定到 .dark 类切换（白天／黑夜），
  * 而非 Tailwind 默认的 prefers-color-scheme 媒体查询，两者必须一致。
  */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -13,21 +13,23 @@
  */
 
 :root {
+  color-scheme: light;
+
   /* 色板 */
-  --color-bg: #f8f7f1;
-  --color-bg-raised: #fffefa;
-  --color-bg-muted: #eeeee4;
-  --color-border: #dfdfd3;
-  --color-text: #19231d;
-  --color-text-secondary: #4c5950;
-  --color-text-tertiary: #5e6a60; /* 正文辅助信息；浅底保持 AA 对比 */
-  --color-accent: #246446;
-  --color-accent-soft: #dfece0;
-  --color-link: #1f6747;
-  --color-code-bg: #f0f0e8;
+  --color-bg: #f7f8fa;
+  --color-bg-raised: #ffffff;
+  --color-bg-muted: #eef0f4;
+  --color-border: #dfe3eb;
+  --color-text: #171a21;
+  --color-text-secondary: #485267;
+  --color-text-tertiary: #606b80; /* 正文辅助信息；浅底保持 AA 对比 */
+  --color-accent: #2456c6;
+  --color-accent-soft: #e8eefc;
+  --color-link: #194ab6;
+  --color-code-bg: #f0f2f6;
   --color-badge-draft: #a16207;
   --color-overlay: rgb(0 0 0 / 0.5); /* 抽屉等全屏遮罩 */
-  --color-logo-dot: #daa853; /* Header logo 圆点：独立品牌点缀色，明暗主题共用 */
+  --color-logo-dot: #7297ef; /* 标志与插画共用的强调色 */
 
   /* 字体 */
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
@@ -44,17 +46,18 @@
 }
 
 .dark {
-  --color-bg: #141a16;
-  --color-bg-raised: #202a23;
-  --color-bg-muted: #29352c;
-  --color-border: #3d4a40;
-  --color-text: #ecf0e8;
-  --color-text-secondary: #bac5b8;
-  --color-text-tertiary: #a0aea1; /* 正文辅助信息；深底保持 AA 对比 */
-  --color-accent: #9bddb0;
-  --color-accent-soft: #243e31;
-  --color-link: #a4e4b6;
-  --color-code-bg: #29352c;
+  color-scheme: dark;
+  --color-bg: #101217;
+  --color-bg-raised: #181c24;
+  --color-bg-muted: #242a36;
+  --color-border: #3b4557;
+  --color-text: #f1f3f8;
+  --color-text-secondary: #c0c8d8;
+  --color-text-tertiary: #a4afc3; /* 正文辅助信息；深底保持 AA 对比 */
+  --color-accent: #92b2ff;
+  --color-accent-soft: #243150;
+  --color-link: #a8c3ff;
+  --color-code-bg: #242a36;
   --color-badge-draft: #facc15;
   --color-overlay: rgb(0 0 0 / 0.7);
 }

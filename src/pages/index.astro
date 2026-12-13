@@ -179,7 +179,7 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
     display: grid;
     align-items: center;
     padding: clamp(1.4rem, 4.8vw, 3.3rem);
-    background: linear-gradient(122deg, var(--color-bg-raised) 12%, var(--color-accent-soft));
+    background: var(--color-bg-raised);
     border: 1px solid var(--color-border);
     border-radius: calc(var(--radius-card) * 1.5);
   }
@@ -238,7 +238,7 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
   .hero-action:active { transform: translateY(1px); }
 
   .ledger-art { display: none; width: min(100%, 16.75rem); margin-inline: auto; color: var(--color-accent); }
-  .art-grid { opacity: .24; }
+  .art-grid { opacity: .18; }
   .art-back { fill: var(--color-accent-soft); stroke: currentColor; stroke-width: 1.2; }
   .art-paper { fill: var(--color-bg-raised); stroke: currentColor; stroke-width: 1.5; }
   .art-margin { stroke: currentColor; opacity: .32; }
