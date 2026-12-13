@@ -55,13 +55,18 @@ npm run archive -- --url "https://chatgpt.com/share/<分享ID>" "对话.md"
 > [!IMPORTANT]
 > `draft` 可在本地开发预览，但不会进入生产站点；`private` 不生成站点页面。两者都挡不住别人读取公开 Git 仓库和提交历史。**敏感对话、原始快照和备份不要提交到公开仓库。**
 
-**导出与恢复** · 默认 ZIP 不包含草稿；需要带上草稿时：
+**本地备份与恢复** · 备份目录必须是仓库外的新目录。默认备份公开内容；`--with-drafts` 带上草稿，`--with-private` 另行加入私密内容。
 
 ```bash
-npm run export -- --all --with-drafts
+npm run backup -- --out "../flow-ledger-backup" --with-drafts
+# 到要恢复的检出目录运行：
+npm run restore -- --from "../flow-ledger-backup" --dry-run
+npm run restore -- --from "../flow-ledger-backup"
 ```
 
-要原样恢复，把 ZIP 中的文件解压回原相对路径，不用 `npm run import` 重建归档。ZIP 不包含原始 HTML 快照；需要保留它们时另备份本地 `content/`。同一 UTC 日期重复导出到同一目录会覆盖旧 ZIP，留档时先改名或使用不同的 `--out` 目录。
+备份原样保留 Markdown、对应的原始 HTML 快照和公开附件；恢复先校验文件，遇到冲突不会覆盖。**备份不加密，不要提交或公开分享。** 详见[备份与恢复](docs/content-guide.md#备份与恢复)。
+
+原来的 `npm run export -- --all` ZIP 仍用于内容迁移；它不含原始 HTML 快照，也不提供校验恢复。
 
 ## 项目状态
 
@@ -100,7 +105,7 @@ npm run preview
 
 复制项目后，在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。推送或合并到 `main` 时自动构建、检查并部署。PR 有独立 CI 与预览。项目站默认基础路径为 `/flow-ledger/`，部署工作流按实际仓库名设置。
 
-从备份重建站点时，在干净检出中恢复内容文件，执行 `npm ci`，再运行上面的检查与预览。尚未提交的本地文件需要独立备份；私密内容使用本地、私有仓库或加密备份。
+从备份重建站点时，在干净检出中先执行 `npm ci`，再用恢复命令校验和恢复内容，最后运行上面的检查与预览。备份只覆盖相应的内容和附件，不包含站点代码、Git 历史或配置。
 
 </details>
 

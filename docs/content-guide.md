@@ -152,3 +152,12 @@ Get-Clipboard -Raw | npm.cmd run archive -- --url "https://chatgpt.com/share/<�
 2. 写正文；
 3. `npm run dev` 本地预览（草稿可见并带「草稿」徽章）；
 4. 确认后把 `status` 改为 `public`，提交并推送（Conventional Commits，如 `feat: 新文章 <标题>`），合并到 `main` 后自动发布。
+
+
+## 备份与恢复
+
+- `npm run backup -- --out "../flow-ledger-backup"` 在仓库外生成新的本地备份目录，包含 `manifest.json` 和 `files/`。默认只纳入公开 Markdown/MDX；`--with-drafts` 与 `--with-private` 是独立开关。归档原始 HTML 快照跟随对应 Markdown 的可见性，未配对快照不会被打包，会提示数量。
+- `public/media/` 属公开文件目录，附件全部保留；**不要**把私密附件放进去。原始 HTML 可能比公开正文包含更多信息，任何备份都应按敏感数据保管。备份未加密；请使用受限或加密的存储。CLI 不会上传。
+- 在目标仓库内先运行 `npm ci`，再执行 `npm run restore -- --from "../flow-ledger-backup" --dry-run` 核对。去掉 `--dry-run` 后恢复到原相对路径。内容相同的文件跳过；如有不同文件或路径冲突，不会开始写入。
+- 校验清单中的大小与 SHA-256 用于发现损坏，不证明备份来源可信。恢复只接受清单内的内容和公开附件路径；不要恢复不信任的来源，也不要在执行期间同时编辑目标文件。备份要整目录搬运：单独复制 `files/` 没有恢复清单。
+- 备份不包含代码、Git 历史、环境变量和构建产物。要迁移到别的博客仍使用 `npm run export`；不要用 `npm run import` 恢复原始归档。

@@ -15,7 +15,9 @@
     "archive": "node scripts/new-archive.mjs",
     "import": "node scripts/import.mjs",
     "export": "node scripts/export.mjs",
-    "fetch:github": "node scripts/fetch-github-data.mjs"
+    "fetch:github": "node scripts/fetch-github-data.mjs",
+    "backup": "node scripts/backup.mjs backup",
+    "restore": "node scripts/backup.mjs restore"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
@@ -34,7 +36,8 @@
     "marked": "^18.4.1",
     "pagefind": "1.6.0",
     "turndown": "^7.2.5",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "yaml": "2.9.1"
   },
   "allowScripts": {
     "esbuild@0.25.12": true,
