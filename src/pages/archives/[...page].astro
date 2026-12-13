@@ -7,6 +7,7 @@ import Pagination from '@/components/Pagination.astro';
 import type { Page, PaginateFunction } from 'astro';
 import type { FeedEntry } from '@/lib/content';
 import { getVisibleEntries } from '@/lib/content';
+import { withBase } from '@/lib/site';
 
 export async function getStaticPaths({ paginate }: { paginate: PaginateFunction }) {
   const entries = (await getVisibleEntries('archives')).sort(
@@ -25,8 +26,8 @@ const { page } = Astro.props as { page: Page<FeedEntry> };
   <div class="interior-shell">
     <PageIntro title="AI 归档" label="归档">
       <p class="page-summary">
-        与 ChatGPT、Claude、Gemini 等的对话精选，始终保留
-        <a class="text-link hover:underline" href="#来源说明">原始链接与抓取时间</a>。
+        在本地整理、审阅后公开的 AI 对话。这里可用站内搜索回看，归档命令在
+        <a class="text-link hover:underline" href={withBase('/about/#使用说明')}>本地使用说明</a>。
       </p>
     </PageIntro>
     {
@@ -43,8 +44,8 @@ const { page } = Astro.props as { page: Page<FeedEntry> };
     >
       <h2 class="text-sm font-semibold text-ink-2">来源说明</h2>
       <p class="mt-2 text-sm leading-relaxed text-ink-2">
-        每条归档都保留原始对话链接（「来源」）、所在平台（如 ChatGPT、Claude、Gemini）、抓取时间与保存格式
-        （Markdown 或原始 HTML 快照），便于回溯原文、核对内容完整性；正文为手工整理的存档副本。
+        正文是手工整理的 Markdown 副本。已记录的来源链接用来回溯原文，归档命令不会通过链接下载对话。
+        原始 HTML 快照可保存在本地备份里，不随网页发布。
       </p>
     </section>
   </div>
