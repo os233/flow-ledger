@@ -91,6 +91,9 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
             </li>
           ))}
         </ul>
+        <a class="mt-4 inline-flex items-center gap-1 text-sm text-link hover:underline" href={withBase('/about/#使用说明')}>
+          本地使用说明 <span aria-hidden="true">→</span>
+        </a>
       </nav>
 
       <section class="timeline" id="recent-records" aria-labelledby="timeline-title" tabindex="-1" data-timeline>
