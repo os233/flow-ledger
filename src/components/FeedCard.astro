@@ -9,12 +9,12 @@ import { formatDate, withBase } from '@/lib/site';
 
 interface Props {
   entry: FeedEntry;
-  variant?: 'card' | 'timeline';
+  variant?: 'card' | 'timeline' | 'list';
 }
 
 const { entry, variant = 'card' } = Astro.props;
-const isTimeline = variant === 'timeline';
-const Heading = isTimeline ? 'h3' : 'h2';
+const isRow = variant !== 'card';
+const Heading = variant === 'timeline' ? 'h3' : 'h2';
 const collection = entry.collection as FeedEntry['collection'];
 const href = withBase(`/${COLLECTION_PATHS[collection]}/${entry.id}/`);
 const isDraft = entry.data.status === 'draft';
@@ -22,7 +22,7 @@ const isDraft = entry.data.status === 'draft';
 
 <article
   class:list={[
-    isTimeline
+    isRow
       ? 'timeline-entry py-4 sm:py-5'
       : 'rounded-card border border-line bg-raised p-4 sm:p-5 transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md',
   ]}
@@ -38,7 +38,7 @@ const isDraft = entry.data.status === 'draft';
     )}
     <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
   </div>
-  <Heading class:list={['font-semibold leading-snug [overflow-wrap:anywhere]', isTimeline ? 'text-lg sm:text-xl' : 'text-base sm:text-lg']}>
+  <Heading class:list={['font-semibold leading-snug [overflow-wrap:anywhere]', isRow ? 'text-lg sm:text-xl' : 'text-base sm:text-lg']}>
     <a href={href} class="text-ink hover:text-accent hover:underline underline-offset-4 transition-colors">{entry.data.title}</a>
   </Heading>
   {

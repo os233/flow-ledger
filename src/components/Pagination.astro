@@ -13,14 +13,14 @@ const { page } = Astro.props;
 const { currentPage, lastPage, url } = page;
 
 const linkClass =
-  'inline-flex items-center rounded-pill border border-line px-4 py-2 text-sm text-ink-2 transition-colors hover:border-ink-3 hover:text-ink';
+  'ui-button';
 const disabledClass =
-  'inline-flex items-center rounded-pill border border-line px-4 py-2 text-sm text-ink-3 opacity-50';
+  'ui-button text-ink-3 opacity-50';
 ---
 
 {
   lastPage > 1 && (
-    <nav class="mt-10 flex items-center justify-between gap-4" aria-label="分页">
+    <nav class="mt-8 flex flex-wrap items-center justify-between gap-2" aria-label="分页">
       {url.prev ? (
         <a href={url.prev} rel="prev" class={linkClass}>
           ← 上一页

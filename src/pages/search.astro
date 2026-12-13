@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageIntro from '@/components/PageIntro.astro';
 import { withBase } from '@/lib/site';
 
 const pagefindUiSrc = withBase('/pagefind/pagefind-ui.js');
@@ -15,11 +16,10 @@ const pagefindUiCss = withBase('/pagefind/pagefind-ui.css');
 >
   <link rel="stylesheet" href={pagefindUiCss} slot="head" />
 
-  <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 py-10">
-    <header class="mb-8">
-      <h1 class="text-2xl sm:text-3xl font-bold text-ink">搜索</h1>
-      <p class="mt-2 text-ink-2">全文检索灵感速记、AI 归档、项目与博客。</p>
-    </header>
+  <div class="interior-shell">
+    <PageIntro title="搜索" label="查找">
+      <p class="page-summary">全文检索灵感速记、AI 归档、项目与博客。</p>
+    </PageIntro>
 
     <p
       id="search-hint"
@@ -30,7 +30,7 @@ const pagefindUiCss = withBase('/pagefind/pagefind-ui.css');
       或访问线上站点使用搜索。
     </p>
 
-    <div id="search"></div>
+    <div class="ui-surface search-surface"><div id="search"></div></div>
   </div>
 
   <script is:inline src={pagefindUiSrc} defer></script>

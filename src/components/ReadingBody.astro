@@ -1,0 +1,27 @@
+---
+import Toc, { type TocHeading } from './Toc.astro';
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+const hasToc = headings.some((entry) => entry.depth === 2 || entry.depth === 3);
+---
+
+<div class:list={['reading-grid', { 'reading-with-toc': hasToc }]}>
+  {hasToc && (
+    <details class="ui-surface reading-toc-mobile" data-toc-mobile>
+      <summary>本文目录</summary>
+      <Toc headings={headings} />
+    </details>
+  )}
+  <div class="ui-surface reading-paper prose-flow">
+    <slot />
+  </div>
+  {hasToc && (
+    <aside class="ui-surface reading-toc-desktop" aria-label="本文大纲">
+      <Toc headings={headings} />
+    </aside>
+  )}
+</div>

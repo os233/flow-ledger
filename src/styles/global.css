@@ -310,3 +310,143 @@ h1, h2, h3, h4, h5, h6 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 内页沿用首页的容器、色板和轻边框；内容与交互仍由各页面控制。 */
+.interior-shell {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.75rem) clamp(1rem, 4vw, 1.5rem) 1rem;
+}
+
+.ui-surface, .page-intro {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-raised);
+}
+
+.page-intro {
+  padding: clamp(1.25rem, 4vw, 2.6rem);
+  margin-bottom: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: calc(var(--radius-card) * 1.5);
+}
+
+.page-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--color-link);
+  font: 650 .75rem/1.35 var(--font-mono);
+  letter-spacing: .085em;
+}
+
+.page-eyebrow::before {
+  content: '';
+  background: currentColor;
+  width: 1rem;
+  height: 1px;
+  flex: none;
+}
+
+.page-intro h1 {
+  margin-top: .6rem;
+  font-size: clamp(1.95rem, 5vw, 3.3rem);
+  font-weight: 790;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.page-summary { margin-top: .7rem; max-width: 42rem; color: var(--color-text-secondary); line-height: 1.75; }
+.page-summary a { color: var(--color-link); text-decoration: underline; text-underline-offset: 3px; }
+
+.page-back {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: .4rem;
+  margin: -.3rem 0 .55rem;
+  color: var(--color-link);
+  font-size: .84rem;
+}
+.page-back:hover { text-decoration: underline; text-underline-offset: .18em; }
+
+.record-list {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.record-list > li + li { border-top: 1px solid var(--color-border); }
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: .4rem .82rem;
+  background: var(--color-bg-raised);
+  color: var(--color-text-secondary);
+  font-size: .85rem;
+  transition: border-color .16s, background-color .16s, color .16s;
+}
+a.ui-button:is(:hover, :focus-visible) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-link);
+}
+a.ui-button.ui-button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 650;
+}
+a.ui-button.ui-button-primary:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.project-featured { border-top: 3px solid var(--color-accent); }
+
+.reading-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 48rem);
+  justify-content: center;
+  gap: clamp(1rem, 3vw, 1.65rem);
+}
+.reading-paper {
+  padding: clamp(1.05rem, 3.4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+.reading-paper > :first-child { margin-top: 0; }
+.reading-paper > :last-child { margin-bottom: 0; }
+.reading-toc-mobile { padding: .4rem 1rem .65rem; }
+.reading-toc-mobile summary {
+  cursor: pointer;
+  padding-block: .55rem;
+  color: var(--color-link);
+  font-size: .9rem;
+  font-weight: 650;
+}
+.reading-toc-mobile .toc { padding: .25rem 0 .4rem; }
+.reading-toc-mobile .toc h2 { display: none; }
+.reading-toc-desktop { display: none; }
+.reading-toc-desktop a, .reading-toc-mobile a { overflow-wrap: anywhere; }
+
+@media (min-width: 56rem) {
+  .reading-with-toc { grid-template-columns: minmax(0, 1fr) minmax(12rem, 14.5rem); }
+  .reading-toc-mobile { display: none; }
+  .reading-toc-desktop {
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-height) + 1.25rem);
+    max-height: calc(100dvh - var(--header-height) - 2rem);
+    overflow: auto;
+    padding: 1rem;
+  }
+}
+
+.search-surface { padding: clamp(.9rem, 3.25vw, 1.8rem); }
+#search .pagefind-ui__search-input { border-radius: var(--radius-pill); }
+#search .pagefind-ui__result-title a { color: var(--color-link); overflow-wrap: anywhere; }
+#search .pagefind-ui__result-excerpt { color: var(--color-text-secondary); overflow-wrap: anywhere; }
+#search .pagefind-ui__button { border-radius: var(--radius-pill); }

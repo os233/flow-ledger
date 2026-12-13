@@ -1,0 +1,14 @@
+---
+import FeedCard from './FeedCard.astro';
+import type { FeedEntry } from '@/lib/content';
+
+interface Props {
+  entries: FeedEntry[];
+}
+
+const { entries } = Astro.props;
+---
+
+<ul class="record-list" role="list">
+  {entries.map((entry) => <li><FeedCard entry={entry} variant="list" /></li>)}
+</ul>

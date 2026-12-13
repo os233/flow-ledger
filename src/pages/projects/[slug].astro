@@ -16,14 +16,14 @@ const repoUrl = `https://github.com/${entry.data.repo}`;
 ---
 
 <ArticleLayout entry={entry}>
-  <div slot="source" class="mt-6 rounded-card border border-line bg-raised p-4 text-sm">
-    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-ink-2">
-      <div class="flex justify-between gap-2 sm:block">
+  <div slot="source" class="ui-surface mb-5 p-5 sm:p-6 text-sm">
+    <dl class="grid grid-cols-1 gap-4 text-ink-2 sm:grid-cols-3">
+      <div class="min-w-0 space-y-1">
         <dt class="text-ink-3">GitHub 仓库</dt>
         <dd>
           <a
             href={repoUrl}
-            class="text-link hover:underline"
+            class="text-link underline-offset-3 hover:underline [overflow-wrap:anywhere]"
             rel="noopener noreferrer"
             target="_blank"
           >
@@ -33,12 +33,12 @@ const repoUrl = `https://github.com/${entry.data.repo}`;
       </div>
       {
         entry.data.homepage && (
-          <div class="flex justify-between gap-2 sm:block">
+          <div class="min-w-0 space-y-1">
             <dt class="text-ink-3">主页</dt>
           <dd>
             <a
               href={entry.data.homepage}
-              class="text-link hover:underline"
+              class="text-link underline-offset-3 hover:underline [overflow-wrap:anywhere]"
               rel="noopener noreferrer"
               target="_blank"
             >
@@ -49,7 +49,7 @@ const repoUrl = `https://github.com/${entry.data.repo}`;
           </div>
         )
       }
-      <div class="flex justify-between gap-2 sm:block">
+      <div class="min-w-0 space-y-1">
         <dt class="text-ink-3">收录日期</dt>
         <dd>{formatDate(entry.data.date)}</dd>
       </div>

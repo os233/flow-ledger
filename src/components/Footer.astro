@@ -4,7 +4,7 @@ import { GITHUB_PROFILE_URL, GITHUB_REPO_URL, SITE_TITLE, withBase } from '@/lib
 const year = new Date().getFullYear();
 ---
 
-<footer class="border-t border-line mt-16">
+<footer class="border-t border-line mt-12 bg-raised">
   <div
     class="mx-auto max-w-5xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-ink-3"
   >
@@ -24,8 +24,8 @@ const year = new Date().getFullYear();
         >MIT<span class="sr-only">（在新标签页打开）</span></a
       >
     </p>
-    <div class="flex items-center gap-4">
-      <a href={withBase('/rss.xml')} class="hover:text-ink transition-colors">RSS</a>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href={withBase('/rss.xml')} class="ui-button">RSS</a>
       <a
         href={GITHUB_PROFILE_URL}
         class="hover:text-ink transition-colors"

@@ -1,0 +1,20 @@
+---
+interface Props {
+  title: string;
+  label: string;
+  back?: { href: string; label: string };
+}
+
+const { title, label, back } = Astro.props;
+---
+
+<header class="page-intro">
+  {back && (
+    <a class="page-back" href={back.href}>
+      <span aria-hidden="true">←</span> {back.label}
+    </a>
+  )}
+  <p class="page-eyebrow">流水账 <span aria-hidden="true">/</span> {label}</p>
+  <h1>{title}</h1>
+  <slot />
+</header>
