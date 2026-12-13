@@ -9,18 +9,25 @@ import { formatDate, withBase } from '@/lib/site';
 
 interface Props {
   entry: FeedEntry;
+  variant?: 'card' | 'timeline';
 }
 
-const { entry } = Astro.props;
+const { entry, variant = 'card' } = Astro.props;
+const isTimeline = variant === 'timeline';
+const Heading = isTimeline ? 'h3' : 'h2';
 const collection = entry.collection as FeedEntry['collection'];
 const href = withBase(`/${COLLECTION_PATHS[collection]}/${entry.id}/`);
 const isDraft = entry.data.status === 'draft';
 ---
 
 <article
-  class="rounded-card border border-line bg-raised p-4 sm:p-5 transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md"
+  class:list={[
+    isTimeline
+      ? 'timeline-entry py-4 sm:py-5'
+      : 'rounded-card border border-line bg-raised p-4 sm:p-5 transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md',
+  ]}
 >
-  <div class="flex items-center gap-2 text-xs text-ink-3 mb-1.5">
+  <div class="flex flex-wrap items-center gap-2 text-xs text-ink-3 mb-1.5">
     <span class="rounded-pill bg-accent-soft text-accent px-2 py-0.5 font-medium">
       {COLLECTION_LABELS[collection]}
     </span>
@@ -31,9 +38,9 @@ const isDraft = entry.data.status === 'draft';
     )}
     <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
   </div>
-  <h2 class="text-base sm:text-lg font-semibold leading-snug">
-    <a href={href} class="text-ink hover:text-accent transition-colors">{entry.data.title}</a>
-  </h2>
+  <Heading class:list={['font-semibold leading-snug [overflow-wrap:anywhere]', isTimeline ? 'text-lg sm:text-xl' : 'text-base sm:text-lg']}>
+    <a href={href} class="text-ink hover:text-accent hover:underline underline-offset-4 transition-colors">{entry.data.title}</a>
+  </Heading>
   {
     entry.data.summary && (
       <p class="mt-1.5 text-sm text-ink-2 leading-relaxed line-clamp-2">{entry.data.summary}</p>
@@ -46,7 +53,7 @@ const isDraft = entry.data.status === 'draft';
           <li>
             <a
               href={withBase(`/tags/${encodeURIComponent(tag)}/`)}
-              class="inline-block rounded-pill bg-muted px-2.5 py-0.5 text-xs text-ink-2 hover:text-accent transition-colors"
+              class="inline-flex min-h-6 items-center rounded-pill bg-muted px-2.5 py-0.5 text-xs text-ink-2 hover:text-accent transition-colors"
             >
               #{tag}
             </a>
