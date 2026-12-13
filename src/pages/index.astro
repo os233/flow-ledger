@@ -294,7 +294,8 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
   .entries > li + li { border-top: 1px solid var(--color-border); }
 
   @media (prefers-reduced-motion: no-preference) {
-    .intro-copy { animation: ledger-enter .33s ease-out both; }
+    /* 标题和正文直接绘制，仅让按钮与插画入场。 */
+    .intro-actions { animation: ledger-enter .22s ease-out both; }
     .ledger-art { animation: ledger-enter .38s .07s ease-out both; }
     @keyframes ledger-enter {
       from { opacity: .45; transform: translateY(7px); }

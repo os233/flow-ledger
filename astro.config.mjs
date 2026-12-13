@@ -26,6 +26,10 @@ export default defineConfig({
     },
   },
   vite: {
+    // 小的页面专用 CSS 随 HTML 送达；共享样式仍独立缓存，其他资源阈值不变。
+    build: {
+      assetsInlineLimit: (path, contents) => path.endsWith('.css') ? contents.length < 8 * 1024 : undefined,
+    },
     plugins: [tailwindcss()],
   },
 });
