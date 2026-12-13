@@ -15,6 +15,8 @@ const snapshot = 'content/archives/记录.original.html';
 const privateNote = 'content/notes/private.md';
 const media = 'public/media/附件.bin';
 const marker = Buffer.from([0, 42, 255, 120]);
+const snapshotBytes = '<h1>原始网页</h1>';
+const hash = (buf) => createHash('sha256').update(buf).digest('hex');
 
 async function put(base, file, data) {
   const dst = path.join(base, file);
@@ -34,8 +36,8 @@ async function setup(t) {
     await symlink(deps, path.join(root, 'node_modules'), 'junction');
   }
   await put(src, publicNote, '---\r\nstatus: public\r\n---\r\n中文正文\r\n');
-  await put(src, draft, '---\nstatus: draft\noriginalHash: sha256:fixture\n---\n# 留档\n');
-  await put(src, snapshot, '<h1>原始网页</h1>');
+  await put(src, draft, `---\nstatus: draft\noriginalHash: sha256:${hash(snapshotBytes)}\n---\n# 留档\n`);
+  await put(src, snapshot, snapshotBytes);
   await put(src, privateNote, '---\nstatus: private\n---\n私密夹具');
   await put(src, media, marker);
   return { src, target, out };
@@ -130,4 +132,51 @@ test('属性不明确时拒绝备份，而不是把内容当作 public', async (
   await put(src, privateNote, '---\nstatus: private\nstatus: public\n---\n');
   assert.match(run(src, ['backup', '--out', out], 1), /无法读取内容属性/);
   await assert.rejects(readFile(path.join(out, 'manifest.json')), { code: 'ENOENT' });
+});
+
+
+test('旧快照即使与公开文章同名，也必须按字节匹配到私密归档才可纳入', async (t) => {
+  const { src, out } = await setup(t);
+  const original = Buffer.from('<h1>私密原页，仅测试</h1>');
+  const publicArchive = 'content/archives/chat.md';
+  const privateArchive = 'content/archives/chat-2.md';
+  const oldSnapshot = 'content/archives/chat.original.html';
+  await put(src, publicArchive, `---
+status: public
+originalHash: sha256:${hash('other bytes')}
+---
+`);
+  await put(src, privateArchive, `---
+status: private
+originalHash: sha256:${hash(original)}
+---
+`);
+  await put(src, oldSnapshot, original);
+  make(src, out);
+  assert.ok(!(await filesIn(out)).includes(oldSnapshot));
+  const optIn = out + '-private';
+  make(src, optIn, '--with-private');
+  assert.deepEqual(await readFile(path.join(optIn, 'files', oldSnapshot)), original);
+});
+
+test('没有匹配指纹的旧快照会提示跳过，即使正文同名', async (t) => {
+  const { src, out } = await setup(t);
+  await put(src, snapshot, '<h1>内容已经改变</h1>');
+  assert.match(make(src, out, '--with-drafts'), /无法核对归属/);
+  assert.ok(!(await filesIn(out)).includes(snapshot));
+  assert.ok((await filesIn(out)).includes(draft));
+});
+
+test('新建 HTML 归档重名时用同一个后缀，并保留 UTF-8 BOM 原字节', async (t) => {
+  const { src, out } = await setup(t);
+  const input = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('<!doctype html><h1>快照保真</h1>')]);
+  await put(src, 'sample.html', input);
+  await put(src, 'content/archives/2026-12-13-chat.md', '---\nstatus: public\n---\n');
+  const p = spawnSync(process.execPath, ['scripts/new-archive.mjs', 'sample.html', '--date', '2026-12-13',
+    '--slug', 'chat', '--snapshot', '--status', 'private'], { cwd: src, encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const sidecar = 'content/archives/2026-12-13-chat-2.original.html';
+  assert.deepEqual(await readFile(path.join(src, sidecar)), input);
+  make(src, out, '--with-private');
+  assert.deepEqual(await readFile(path.join(out, 'files', sidecar)), input);
 });

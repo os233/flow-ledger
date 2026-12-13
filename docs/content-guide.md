@@ -110,7 +110,7 @@ npm run archive -- 对话.md --source-url https://chatgpt.com/share/xxxx --slug 
 - `npm run archive` 按原始文件字节的 SHA-256 识别重复：文件改名后仍会跳过，不覆盖已有条目，也不另存快照；同标题但原文不同仍可分别归档。没有 `originalHash` 的旧条目不参与判断；批量 `npm run import` 的行为不变。
 - 一律默认 `status: draft`，绝不自动公开；
 - 本机正则扫描疑似邮箱、API key、手机号、私钥块、JWT 等，逐条提示人工核对；
-- `--snapshot` 把原始 HTML 存到 `content/archives/`（构建产物不包含，仅入 Git 保存）——**不要**把快照放进 `public/media/`，静态托管下未引用文件也能被直接 URL 访问。
+- `--snapshot` 把原始 HTML 按原字节存到 `content/archives/`（构建产物不包含，仅入 Git 保存）——**不要**把快照放进 `public/media/`，静态托管下未引用文件也能被直接 URL 访问。
 
 发布流程：`npm run dev` 预览草稿 → 逐条核对扫描清单、`sourceUrl`/`provider` → 确认后把 `status` 改为 `public`。
 
@@ -156,7 +156,7 @@ Get-Clipboard -Raw | npm.cmd run archive -- --url "https://chatgpt.com/share/<�
 
 ## 备份与恢复
 
-- `npm run backup -- --out "../flow-ledger-backup"` 在仓库外生成新的本地备份目录，包含 `manifest.json` 和 `files/`。默认只纳入公开 Markdown/MDX；`--with-drafts` 与 `--with-private` 是独立开关。归档原始 HTML 快照跟随对应 Markdown 的可见性，未配对快照不会被打包，会提示数量。
+- `npm run backup -- --out "../flow-ledger-backup"` 在仓库外生成新的本地备份目录，包含 `manifest.json` 和 `files/`。默认只纳入公开 Markdown/MDX；`--with-drafts` 与 `--with-private` 是独立开关。归档原始 HTML 快照通过原文 SHA-256 核对归属，按匹配正文的可见性打包；同一指纹匹配多篇时，每篇都须纳入备份。部分旧快照可能被转码或缺少对应指纹，无法核对的会提示数量并跳过，请另行保管。
 - `public/media/` 属公开文件目录，附件全部保留；**不要**把私密附件放进去。原始 HTML 可能比公开正文包含更多信息，任何备份都应按敏感数据保管。备份未加密；请使用受限或加密的存储。CLI 不会上传。
 - 在目标仓库内先运行 `npm ci`，再执行 `npm run restore -- --from "../flow-ledger-backup" --dry-run` 核对。去掉 `--dry-run` 后恢复到原相对路径。内容相同的文件跳过；如有不同文件或路径冲突，不会开始写入。
 - 校验清单中的大小与 SHA-256 用于发现损坏，不证明备份来源可信。恢复只接受清单内的内容和公开附件路径；不要恢复不信任的来源，也不要在执行期间同时编辑目标文件。备份要整目录搬运：单独复制 `files/` 没有恢复清单。

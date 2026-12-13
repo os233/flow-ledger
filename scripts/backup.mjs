@@ -90,54 +90,64 @@ async function walk(base, relative) {
 async function visibility(relative, type, base = ROOT) {
   const { text } = await readDecoded(path.join(base, relative));
   const { frontmatter } = splitFrontmatter(text);
-  let status;
+  let status, originalHash;
   if (frontmatter === null && /^---(?:\r?\n|$)/.test(text)) throw new Error(`无法读取内容属性：${relative}`);
   if (frontmatter !== null && frontmatter.trim()) {
     const doc = parseDocument(frontmatter, { version: '1.2', merge: false });
     if (doc.errors.length || !isMap(doc.contents)) throw new Error(`无法读取内容属性：${relative}`);
     status = doc.get('status');
+    const hash = doc.get('originalHash');
+    if (typeof hash === 'string' && /^sha256:[a-f0-9]{64}$/.test(hash)) originalHash = hash.slice(7);
   }
   if (status !== undefined && !['public', 'draft', 'private'].includes(status)) {
     throw new Error(`无法识别内容状态：${relative}`);
   }
-  return status ?? (type === 'pages' ? 'public' : 'draft');
+  return { status: status ?? (type === 'pages' ? 'public' : 'draft'), originalHash };
 }
 
 async function collect(options) {
-  const files = [], statuses = new Map();
+  const files = [], metadata = new Map(), snapshotDigests = new Map();
+  const included = (status) => status === 'public' || (status === 'draft' && options['with-drafts']) ||
+    (status === 'private' && options['with-private']);
   let excluded = 0;
   for (const type of TYPES) {
     const candidates = await walk(ROOT, `content/${type}`);
-    const snapshots = new Set(candidates.filter((p) => p.endsWith(SNAPSHOT)));
-    const markdown = candidates.filter((p) => MD.test(p));
-    const matchCounts = new Map();
-    for (const relative of markdown) {
-      const name = relative.replace(MD, SNAPSHOT);
-      matchCounts.set(name, (matchCounts.get(name) ?? 0) + 1);
-    }
-    for (const relative of markdown) {
-      const status = await visibility(relative, type);
-      const include = status === 'public' || (status === 'draft' && options['with-drafts']) ||
-        (status === 'private' && options['with-private']);
-      const snapshot = relative.replace(MD, SNAPSHOT);
-      if (type === 'archives' && snapshots.has(snapshot) && matchCounts.get(snapshot) > 1) {
-        throw new Error(`有多个归档对应同一快照：${snapshot}`);
+    const owners = new Map();
+    for (const relative of candidates.filter((p) => MD.test(p))) {
+      const info = await visibility(relative, type);
+      if (type === 'archives' && info.originalHash) {
+        const statuses = owners.get(info.originalHash) ?? new Set();
+        statuses.add(info.status);
+        owners.set(info.originalHash, statuses);
       }
-      const paired = type === 'archives' && snapshots.delete(snapshot);
-      if (include) {
+      if (included(info.status)) {
         files.push(relative);
-        statuses.set(relative, status);
-        if (paired) files.push(snapshot);
+        metadata.set(relative, info);
       } else excluded++;
     }
-    if (type === 'archives' && snapshots.size) {
-      console.warn(`未打包 ${snapshots.size} 个没有对应归档的 HTML 快照；请另行保管。`);
+    if (type !== 'archives') continue;
+    let unverified = 0;
+    for (const relative of candidates.filter((p) => p.endsWith(SNAPSHOT))) {
+      // Legacy filenames can point at the wrong Markdown after slug collisions.
+      const src = await inspect(ROOT, relative);
+      if (!src) throw new Error(`备份期间源文件消失：${relative}`);
+      const digest = await fingerprint(src);
+      const statuses = owners.get(digest.sha256);
+      if (!statuses) {
+        unverified++;
+        continue;
+      }
+      if ([...statuses].every(included)) {
+        files.push(relative);
+        snapshotDigests.set(relative, digest);
+      }
     }
+    if (unverified) console.warn(`未打包 ${unverified} 个无法核对归属的 HTML 快照；请另行保管。`);
   }
   files.push(...await walk(ROOT, 'public/media'));
   for (const relative of files) validateEntry(relative);
   checkNames(files.map((relative) => ({ path: relative })));
-  return { files: files.sort(), excluded, statuses };
+  return { files: files.sort(), excluded, metadata, snapshotDigests };
 }
 
 async function fingerprint(file) {
@@ -162,7 +172,7 @@ async function createBackup(options) {
   if (!offset || (offset !== '..' && !offset.startsWith(`..${path.sep}`) && !path.isAbsolute(offset))) {
     throw new Error('请把备份目录放在当前仓库之外');
   }
-  const { files, excluded, statuses } = await collect(options);
+  const { files, excluded, metadata, snapshotDigests } = await collect(options);
   await mkdir(output, { mode: 0o700 }); // Must be new; never replace a previous backup.
   try {
     const rows = [];
@@ -172,11 +182,17 @@ async function createBackup(options) {
       const dest = path.join(output, 'files', relative);
       await mkdir(path.dirname(dest), { recursive: true });
       await copyFile(src, dest, constants.COPYFILE_EXCL);
-      if (statuses.has(relative) &&
-        statuses.get(relative) !== await visibility(relative, relative.split('/')[1], path.join(output, 'files'))) {
-        throw new Error(`备份期间内容状态变化：${relative}`);
+      if (metadata.has(relative)) {
+        const before = metadata.get(relative);
+        const after = await visibility(relative, relative.split('/')[1], path.join(output, 'files'));
+        if (before.status !== after.status || before.originalHash !== after.originalHash) {
+          throw new Error(`备份期间内容属性变化：${relative}`);
+        }
       }
       const digest = await fingerprint(dest);
+      if (snapshotDigests.has(relative) && !same(digest, snapshotDigests.get(relative))) {
+        throw new Error(`备份期间快照变化：${relative}`);
+      }
       if (!same(digest, await fingerprint(src))) throw new Error(`备份期间源文件变化：${relative}`);
       rows.push({ path: relative, ...digest });
     }
