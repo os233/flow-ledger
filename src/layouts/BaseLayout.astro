@@ -152,7 +152,7 @@ const noindex = process.env.PUBLIC_NOINDEX === '1';
 
         const openSearch = () => {
           if (window.location.pathname.startsWith(`${BASE}/search`)) {
-            document.querySelector<HTMLInputElement>('.pagefind-ui__search-input')?.focus();
+            document.querySelector<HTMLInputElement>('#site-search')?.focus();
             return;
           }
           window.location.href = `${BASE}/search/?focus=1`;

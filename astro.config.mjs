@@ -12,6 +12,8 @@ const base = process.env.BASE_PATH ?? '/flow-ledger';
 export default defineConfig({
   site,
   base,
+  // ClientRouter 不再预取所有链接：只给明确的主导航入口预取。
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   integrations: [mdx(), sitemap()],
   markdown: {
     shikiConfig: {
