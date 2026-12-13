@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import FeedCard from '@/components/FeedCard.astro';
+import PageIntro from '@/components/PageIntro.astro';
+import RecordList from '@/components/RecordList.astro';
 import Pagination from '@/components/Pagination.astro';
 import type { Page, PaginateFunction } from 'astro';
 import type { FeedEntry } from '@/lib/content';
 import { getFeedEntries } from '@/lib/content';
+import { withBase } from '@/lib/site';
 
 export async function getStaticPaths({ paginate }: { paginate: PaginateFunction }) {
   const entries = await getFeedEntries();
@@ -29,14 +31,11 @@ const { page } = Astro.props as { page: Page<FeedEntry> };
 ---
 
 <BaseLayout title={`标签：${tag}`} description={`标签 #${tag} 下的全部内容。`}>
-  <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 py-10">
-    <header class="mb-8">
-      <h1 class="text-2xl sm:text-3xl font-bold text-ink">#{tag}</h1>
-      <p class="mt-2 text-ink-2">共 {page.total} 条内容。</p>
-    </header>
-    <div class="flex flex-col gap-4">
-      {page.data.map((entry) => <FeedCard entry={entry} />)}
-    </div>
+  <div class="interior-shell">
+    <PageIntro title={`#${tag}`} label="标签" back={{ href: withBase('/tags/'), label: '所有标签' }}>
+      <p class="page-summary">共 {page.total} 条内容。</p>
+    </PageIntro>
+    <RecordList entries={page.data} />
     <Pagination page={page} />
   </div>
 </BaseLayout>

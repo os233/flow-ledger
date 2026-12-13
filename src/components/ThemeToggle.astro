@@ -1,94 +1,19 @@
----
-/**
- * 主题切换按钮：auto（跟随系统）→ light → dark 循环。
- * 偏好保存在 localStorage('flow-ledger-theme')，首屏由 BaseLayout
- * 的内联脚本提前应用，避免闪烁。
- */
-type Theme = 'auto' | 'light' | 'dark';
-
-const labels: Record<Theme, string> = {
-  auto: '跟随系统',
-  light: '浅色模式',
-  dark: '深色模式',
-};
----
-
+<!-- 实际状态由 BaseLayout 在首帧和客户端换页时同步。 -->
 <button
   id="theme-toggle"
   type="button"
-  class="inline-flex h-9 w-9 items-center justify-center rounded-pill border border-line text-ink-2 hover:text-ink hover:border-ink-3 transition-colors"
-  aria-label={`主题：${labels.auto}，点击切换`}
-  title={`主题：${labels.auto}`}
+  role="switch"
+  aria-label="黑夜模式"
+  aria-checked="false"
+  disabled
+  title="切换至黑夜"
+  class="inline-flex h-9 w-9 items-center justify-center rounded-pill border border-line text-ink-2 hover:text-ink hover:border-ink-3 transition-colors disabled:opacity-50"
 >
-  <svg class="h-4 w-4 hidden" data-icon="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9"></circle>
-    <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"></path>
-  </svg>
-  <svg class="h-4 w-4 hidden" data-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <svg class="h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <circle cx="12" cy="12" r="4"></circle>
     <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
   </svg>
-  <svg class="h-4 w-4 hidden" data-icon="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg class="hidden h-4 w-4 dark:inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
   </svg>
 </button>
-
-<script>
-  type Theme = 'auto' | 'light' | 'dark';
-  const ORDER: Theme[] = ['auto', 'light', 'dark'];
-  const LABELS: Record<Theme, string> = {
-    auto: '跟随系统',
-    light: '浅色模式',
-    dark: '深色模式',
-  };
-  const KEY = 'flow-ledger-theme';
-
-  function storedTheme(): Theme {
-    const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' || v === 'auto' ? v : 'auto';
-  }
-
-  function apply(theme: Theme) {
-    const resolved =
-      theme === 'auto'
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light'
-        : theme;
-    document.documentElement.classList.toggle('dark', resolved === 'dark');
-    // 每次实时取按钮：View Transitions 客户端导航会更换 DOM
-    const btn = document.getElementById('theme-toggle');
-    if (!btn) return;
-    const icons = btn.querySelectorAll<SVGElement>('[data-icon]');
-    icons.forEach((i) => i.classList.toggle('hidden', i.dataset.icon !== theme));
-    const label = `主题：${LABELS[theme]}，点击切换`;
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('title', label);
-  }
-
-  apply(storedTheme());
-
-  // 本脚本体积小，会被 Astro 内联进各页面 HTML：客户端导航会重复执行整个模块。
-  // 事件注册用 window 标记保证只发生一次（window 在客户端导航间保留，完整刷新后重置）。
-  const w = window as typeof window & { __flowThemeToggleBound?: boolean };
-  if (!w.__flowThemeToggleBound) {
-    w.__flowThemeToggleBound = true;
-
-    // auto 模式下跟随系统深浅色切换（长驻页面不刷新也要生效）
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (storedTheme() === 'auto') apply('auto');
-    });
-
-    // 事件委托到 document：客户端导航更换按钮 DOM 后依然有效
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement | null;
-      if (!target?.closest?.('#theme-toggle')) return;
-      const next = ORDER[(ORDER.indexOf(storedTheme()) + 1) % ORDER.length] as Theme;
-      localStorage.setItem(KEY, next);
-      apply(next);
-    });
-
-    // 客户端导航后重建按钮图标与 aria 状态
-    document.addEventListener('astro:after-swap', () => apply(storedTheme()));
-  }
-</script>

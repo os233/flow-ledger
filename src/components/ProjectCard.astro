@@ -32,23 +32,24 @@ const description = entry.data.summary ?? cached?.description ?? '暂无简介';
 
 <article
   class:list={[
-    'rounded-card border bg-raised p-4 sm:p-5 transition-[border-color,box-shadow] hover:shadow-md',
-    featured ? 'border-accent' : 'border-line hover:border-accent/40',
+    'ui-surface flex min-w-0 flex-col p-5 sm:p-6',
+    featured && 'project-featured',
   ]}
   aria-label={`项目：${entry.data.title}`}
 >
-  <div class="flex items-start justify-between gap-3">
-    <h2 class="text-base sm:text-lg font-semibold leading-snug">
+  <div class="min-w-0">
+    {featured && <p class="page-eyebrow mb-2">精选项目</p>}
+    <h2 class="text-lg sm:text-xl font-semibold leading-snug [overflow-wrap:anywhere]">
       <a
         href={withBase(`/projects/${entry.id}/`)}
-        class="text-ink hover:text-accent transition-colors"
+        class="text-ink hover:text-accent hover:underline underline-offset-4 transition-colors"
       >
         {entry.data.title}
       </a>
     </h2>
     <a
       href={repoUrl}
-      class="shrink-0 rounded-pill border border-line px-2.5 py-1 text-xs text-ink-2 hover:text-accent hover:border-accent transition-colors"
+      class="mt-3 ui-button [overflow-wrap:anywhere]"
       rel="noopener noreferrer"
       target="_blank"
       aria-label={`在 GitHub 上查看 ${repo}（在新标签页打开）`}
@@ -105,17 +106,12 @@ const description = entry.data.summary ?? cached?.description ?? '暂无简介';
         </div>
       )
     }
-    {
-      homepage && (
-        <a
-          href={homepage}
-          class="text-link hover:underline"
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          主页 ↗<span class="sr-only">（在新标签页打开）</span>
-        </a>
-      )
-    }
   </dl>
+  {homepage && (
+    <p class="mt-3">
+      <a href={homepage} class="ui-button" rel="noopener noreferrer" target="_blank">
+        项目主页 ↗<span class="sr-only">（在新标签页打开）</span>
+      </a>
+    </p>
+  )}
 </article>

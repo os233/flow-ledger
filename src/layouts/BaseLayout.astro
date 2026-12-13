@@ -80,21 +80,53 @@ const noindex = process.env.PUBLIC_NOINDEX === '1';
     <!-- 页面可向 head 注入资源（如搜索页提前加载 Pagefind 样式） -->
     <slot name="head" />
 
-    <!-- 主题防闪烁：渲染首帧前应用存储或系统的明暗偏好 -->
+    <!-- 首次按系统配色选定白天或黑夜，之后只记住这一项。首帧前应用，避免闪烁。 -->
     <script is:inline>
       (function () {
-        try {
-          var stored = localStorage.getItem('flow-ledger-theme');
-          var theme =
-            stored === 'light' || stored === 'dark'
-              ? stored
-              : window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-          document.documentElement.classList.toggle('dark', theme === 'dark');
-        } catch (e) {
-          /* 隐私模式下忽略 */
+        if (window.__flowThemeBound) return;
+        window.__flowThemeBound = true;
+
+        var key = 'flow-ledger-theme';
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        function remember() {
+          try {
+            localStorage.setItem(key, dark ? 'dark' : 'light');
+          } catch {
+            // 存储被禁用时，当前页面和客户端导航仍可切换主题。
+          }
         }
+
+        try {
+          var stored = localStorage.getItem(key);
+          if (stored === 'dark' || stored === 'light') {
+            dark = stored === 'dark';
+          } else {
+            // 同样将旧版 auto 迁移为一个明确的主题。
+            remember();
+          }
+        } catch {
+          /* 按首次默认值显示 */
+        }
+
+        function paint() {
+          document.documentElement.classList.toggle('dark', dark);
+          var button = document.getElementById('theme-toggle');
+          if (!button) return;
+          button.setAttribute('aria-checked', String(dark));
+          button.setAttribute('title', dark ? '切换至白天' : '切换至黑夜');
+          button.removeAttribute('disabled');
+        }
+
+        paint();
+        document.addEventListener('DOMContentLoaded', paint, { once: true });
+        document.addEventListener('astro:after-swap', paint);
+        document.addEventListener('click', function (event) {
+          if (!(event.target instanceof Element) || !event.target.closest('#theme-toggle')) return;
+          dark = !dark;
+          remember();
+          paint();
+        });
       })();
     </script>
   </head>
@@ -113,24 +145,6 @@ const noindex = process.env.PUBLIC_NOINDEX === '1';
       const w = window as typeof window & { __flowBaseBound?: boolean };
       if (!w.__flowBaseBound) {
         w.__flowBaseBound = true;
-
-        // 客户端导航 swap 会按新页面的静态 <html> 重置属性，暗色类会丢失，
-        // 换页后按存储偏好重放（与首帧防闪烁脚本同一套判定）
-        document.addEventListener('astro:after-swap', () => {
-          let theme = 'light';
-          try {
-            const stored = localStorage.getItem('flow-ledger-theme');
-            theme =
-              stored === 'light' || stored === 'dark'
-                ? stored
-                : window.matchMedia('(prefers-color-scheme: dark)').matches
-                  ? 'dark'
-                  : 'light';
-          } catch {
-            /* 隐私模式下忽略 */
-          }
-          document.documentElement.classList.toggle('dark', theme === 'dark');
-        });
 
         // 全站搜索快捷键：/ 或 Ctrl/Cmd+K 跳转搜索页并聚焦输入框；已在搜索页时仅聚焦。
         // 焦点在输入控件 / 富文本编辑器内时不抢占（避免干扰打字）。

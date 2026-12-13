@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * dark: 工具类变体绑定到 .dark 类切换（ThemeToggle 手动三态），
+ * dark: 工具类变体绑定到 .dark 类切换（白天／黑夜），
  * 而非 Tailwind 默认的 prefers-color-scheme 媒体查询，两者必须一致。
  */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -13,21 +13,23 @@
  */
 
 :root {
+  color-scheme: light;
+
   /* 色板 */
-  --color-bg: #fafaf9;
+  --color-bg: #f7f8fa;
   --color-bg-raised: #ffffff;
-  --color-bg-muted: #f1f0ee;
-  --color-border: #e2e1de;
-  --color-text: #1c1917;
-  --color-text-secondary: #57534e;
-  --color-text-tertiary: #78716c; /* 对 #fafaf9 ≈ 4.65:1，满足 WCAG AA */
-  --color-accent: #2563eb;
-  --color-accent-soft: #dbeafe;
-  --color-link: #1d4ed8;
-  --color-code-bg: #f5f5f4;
+  --color-bg-muted: #eef0f4;
+  --color-border: #dfe3eb;
+  --color-text: #171a21;
+  --color-text-secondary: #485267;
+  --color-text-tertiary: #606b80; /* 正文辅助信息；浅底保持 AA 对比 */
+  --color-accent: #2456c6;
+  --color-accent-soft: #e8eefc;
+  --color-link: #194ab6;
+  --color-code-bg: #f0f2f6;
   --color-badge-draft: #a16207;
   --color-overlay: rgb(0 0 0 / 0.5); /* 抽屉等全屏遮罩 */
-  --color-logo-dot: #fbbf24; /* Header logo 圆点：独立品牌点缀色，明暗主题共用 */
+  --color-logo-dot: #7297ef; /* 标志与插画共用的强调色 */
 
   /* 字体 */
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
@@ -44,17 +46,18 @@
 }
 
 .dark {
-  --color-bg: #0c0a09;
-  --color-bg-raised: #1c1917;
-  --color-bg-muted: #292524;
-  --color-border: #3f3c39;
-  --color-text: #e7e5e4;
-  --color-text-secondary: #a8a29e;
-  --color-text-tertiary: #8a8580; /* 对 #0c0a09 ≈ 5.2:1，满足 WCAG AA；与 secondary 拉开灰阶层次 */
-  --color-accent: #60a5fa;
-  --color-accent-soft: #1e3a5f;
-  --color-link: #93c5fd;
-  --color-code-bg: #292524;
+  color-scheme: dark;
+  --color-bg: #101217;
+  --color-bg-raised: #181c24;
+  --color-bg-muted: #242a36;
+  --color-border: #3b4557;
+  --color-text: #f1f3f8;
+  --color-text-secondary: #c0c8d8;
+  --color-text-tertiary: #a4afc3; /* 正文辅助信息；深底保持 AA 对比 */
+  --color-accent: #92b2ff;
+  --color-accent-soft: #243150;
+  --color-link: #a8c3ff;
+  --color-code-bg: #242a36;
   --color-badge-draft: #facc15;
   --color-overlay: rgb(0 0 0 / 0.7);
 }
@@ -307,3 +310,143 @@ h1, h2, h3, h4, h5, h6 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 内页沿用首页的容器、色板和轻边框；内容与交互仍由各页面控制。 */
+.interior-shell {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.75rem) clamp(1rem, 4vw, 1.5rem) 1rem;
+}
+
+.ui-surface, .page-intro {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-raised);
+}
+
+.page-intro {
+  padding: clamp(1.25rem, 4vw, 2.6rem);
+  margin-bottom: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: calc(var(--radius-card) * 1.5);
+}
+
+.page-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--color-link);
+  font: 650 .75rem/1.35 var(--font-mono);
+  letter-spacing: .085em;
+}
+
+.page-eyebrow::before {
+  content: '';
+  background: currentColor;
+  width: 1rem;
+  height: 1px;
+  flex: none;
+}
+
+.page-intro h1 {
+  margin-top: .6rem;
+  font-size: clamp(1.95rem, 5vw, 3.3rem);
+  font-weight: 790;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.page-summary { margin-top: .7rem; max-width: 42rem; color: var(--color-text-secondary); line-height: 1.75; }
+.page-summary a { color: var(--color-link); text-decoration: underline; text-underline-offset: 3px; }
+
+.page-back {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: .4rem;
+  margin: -.3rem 0 .55rem;
+  color: var(--color-link);
+  font-size: .84rem;
+}
+.page-back:hover { text-decoration: underline; text-underline-offset: .18em; }
+
+.record-list {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.record-list > li + li { border-top: 1px solid var(--color-border); }
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: .4rem .82rem;
+  background: var(--color-bg-raised);
+  color: var(--color-text-secondary);
+  font-size: .85rem;
+  transition: border-color .16s, background-color .16s, color .16s;
+}
+a.ui-button:is(:hover, :focus-visible) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-link);
+}
+a.ui-button.ui-button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 650;
+}
+a.ui-button.ui-button-primary:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.project-featured { border-top: 3px solid var(--color-accent); }
+
+.reading-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 48rem);
+  justify-content: center;
+  gap: clamp(1rem, 3vw, 1.65rem);
+}
+.reading-paper {
+  padding: clamp(1.05rem, 3.4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+.reading-paper > :first-child { margin-top: 0; }
+.reading-paper > :last-child { margin-bottom: 0; }
+.reading-toc-mobile { padding: .4rem 1rem .65rem; }
+.reading-toc-mobile summary {
+  cursor: pointer;
+  padding-block: .55rem;
+  color: var(--color-link);
+  font-size: .9rem;
+  font-weight: 650;
+}
+.reading-toc-mobile .toc { padding: .25rem 0 .4rem; }
+.reading-toc-mobile .toc h2 { display: none; }
+.reading-toc-desktop { display: none; }
+.reading-toc-desktop a, .reading-toc-mobile a { overflow-wrap: anywhere; }
+
+@media (min-width: 56rem) {
+  .reading-with-toc { grid-template-columns: minmax(0, 1fr) minmax(12rem, 14.5rem); }
+  .reading-toc-mobile { display: none; }
+  .reading-toc-desktop {
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-height) + 1.25rem);
+    max-height: calc(100dvh - var(--header-height) - 2rem);
+    overflow: auto;
+    padding: 1rem;
+  }
+}
+
+.search-surface { padding: clamp(.9rem, 3.25vw, 1.8rem); }
+#search .pagefind-ui__search-input { border-radius: var(--radius-pill); }
+#search .pagefind-ui__result-title a { color: var(--color-link); overflow-wrap: anywhere; }
+#search .pagefind-ui__result-excerpt { color: var(--color-text-secondary); overflow-wrap: anywhere; }
+#search .pagefind-ui__button { border-radius: var(--radius-pill); }
