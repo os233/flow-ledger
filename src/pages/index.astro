@@ -11,6 +11,13 @@ import {
 import { SITE_DESCRIPTION, withBase } from '@/lib/site';
 
 const feed = (await getFeedEntries()).slice(0, 30);
+const filters = [
+  { key: 'all', label: '全部' },
+  ...(Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((key) => ({
+    key,
+    label: COLLECTION_LABELS[key],
+  })),
+];
 const descriptions: Record<FeedCollectionName, string> = {
   notes: '随手记的想法',
   archives: '值得回看的对话',
@@ -33,6 +40,17 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
         <h1 id="home-title">流水账<span>。</span></h1>
         <p class="motto">先记下，再慢慢整理。</p>
         <p class="intro-description">一个用 Markdown 写的个人数字花园。放灵感、AI 对话、项目，也放写完的文章。</p>
+        <div class="intro-actions">
+          <a class="hero-action hero-primary" href="#recent-records">
+            看最近记录 <span aria-hidden="true">↓</span>
+          </a>
+          <a class="hero-action hero-secondary" href={withBase('/search/')}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>
+            </svg>
+            搜索本站
+          </a>
+        </div>
       </div>
       <svg class="ledger-art" viewBox="0 0 268 214" fill="none" aria-hidden="true">
         <g class="art-grid" stroke="currentColor">
@@ -75,16 +93,29 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
         </ul>
       </nav>
 
-      <section class="timeline" aria-labelledby="timeline-title">
+      <section class="timeline" id="recent-records" aria-labelledby="timeline-title" tabindex="-1" data-timeline>
         <div class="timeline-heading">
           <h2 id="timeline-title">最近记录</h2>
-          <span aria-hidden="true">按时间排列</span>
+          <span>按日期倒序 · 最多 30 条</span>
         </div>
         {
           feed.length > 0 ? (
-            <ol class="entries">
-              {feed.map((entry) => <li><FeedCard entry={entry} variant="timeline" /></li>)}
-            </ol>
+            <>
+              <div class="filters" role="group" aria-label="按记录类型筛选" data-filters hidden>
+                {filters.map((filter) => (
+                  <button type="button" data-filter={filter.key} aria-pressed={filter.key === 'all'}>
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+              <span class="sr-only" role="status" data-filter-status></span>
+              <ol class="entries" data-entries>
+                {feed.map((entry) => (
+                  <li data-kind={entry.collection}><FeedCard entry={entry} variant="timeline" /></li>
+                ))}
+              </ol>
+              <p class="filter-empty" data-filter-empty hidden>最近记录里暂时没有这一类。</p>
+            </>
           ) : (
             <EmptyState description="记下第一条灵感或归档后，这里就会出现时间流。" />
           )
@@ -93,6 +124,49 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  function bindTimeline() {
+    const timeline = document.querySelector<HTMLElement>('[data-timeline]');
+    const controls = timeline?.querySelector<HTMLElement>('[data-filters]');
+    const list = timeline?.querySelector<HTMLOListElement>('[data-entries]');
+    const status = timeline?.querySelector<HTMLElement>('[data-filter-status]');
+    const empty = timeline?.querySelector<HTMLElement>('[data-filter-empty]');
+    if (!controls || !list || !status || !empty || !controls.hidden) return;
+
+    const entries = Array.from(list.querySelectorAll<HTMLElement>('[data-kind]'));
+    const buttons = Array.from(controls.querySelectorAll<HTMLButtonElement>('button[data-filter]'));
+    let transition: Animation | undefined;
+    controls.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>('button[data-filter]');
+      if (!button || !buttons.includes(button) || button.getAttribute('aria-pressed') === 'true') return;
+      const kind = button.dataset.filter;
+      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      let count = 0;
+      entries.forEach((entry) => {
+        const show = kind === 'all' || entry.dataset.kind === kind;
+        entry.hidden = !show;
+        if (show) count++;
+      });
+      list.hidden = count === 0;
+      empty.hidden = count !== 0;
+      status.textContent = `${button.textContent?.trim()}：${count} 条记录`;
+      transition?.cancel();
+      if (count > 0 && typeof list.animate === 'function' &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        transition = list.animate(
+          [{ opacity: 0.6, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 170, easing: 'ease-out' },
+        );
+      }
+    });
+    controls.hidden = false;
+  }
+
+  bindTimeline();
+  document.addEventListener('astro:page-load', bindTimeline);
+</script>
 
 <style>
   .home {
@@ -137,6 +211,32 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
   .motto { font-size: clamp(1.06rem, 2.1vw, 1.34rem); font-weight: 650; margin-top: .6rem; }
   .intro-description { max-width: 29rem; margin-top: .65rem; color: var(--color-text-secondary); line-height: 1.75; }
 
+  .intro-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.2rem; }
+  .hero-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-height: 44px;
+    padding: .38rem .82rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    font-size: .87rem;
+    font-weight: 650;
+    white-space: nowrap;
+    transition: background-color .16s, border-color .16s, transform .16s;
+  }
+  .hero-primary {
+    color: var(--color-bg);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+  .hero-secondary { background: var(--color-bg-raised); color: var(--color-link); }
+  .hero-action > span { display: inline-block; transition: transform .16s; }
+  .hero-secondary:is(:hover, :focus-visible) { background: var(--color-accent-soft); border-color: var(--color-accent); }
+  .hero-primary:is(:hover, :focus-visible) > span { transform: translateY(2px); }
+  .hero-action:active { transform: translateY(1px); }
+
   .ledger-art { display: none; width: min(100%, 16.75rem); margin-inline: auto; color: var(--color-accent); }
   .art-grid { opacity: .24; }
   .art-back { fill: var(--color-accent-soft); stroke: currentColor; stroke-width: 1.2; }
@@ -169,10 +269,44 @@ const browse = (Object.keys(COLLECTION_LABELS) as FeedCollectionName[]).map((nam
   .index-number { color: var(--color-link); font: 600 .65rem/1 var(--font-mono); }
   .index-text { display: grid; gap: .1rem; font-size: .88rem; font-weight: 650; }
   .index-description { color: var(--color-text-secondary); font-size: .7rem; font-weight: 400; }
-  .index-arrow { margin-inline-start: auto; color: var(--color-link); font-size: .75rem; }
+  .index-arrow { margin-inline-start: auto; color: var(--color-link); font-size: .75rem; transition: transform .16s; }
+  .directory a:is(:hover, :focus-visible) .index-arrow { transform: translate(2px, -2px); }
+  .directory a:active { background-color: var(--color-accent-soft); }
+  .timeline { scroll-margin-top: calc(var(--header-height) + 1rem); }
+  .filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .6rem .1rem; }
+  .filters button {
+    min-height: 38px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: .3rem .7rem;
+    color: var(--color-text-secondary);
+    font-size: .82rem;
+    transition: background-color .16s, border-color .16s, color .16s, transform .16s;
+  }
+  .filters button:is(:hover, :focus-visible) { background: var(--color-bg-muted); color: var(--color-text); }
+  .filters button[aria-pressed='true'] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-link); font-weight: 650; }
+  .filters button:active { transform: translateY(1px); }
+  .filter-empty { padding-block: 1.5rem; color: var(--color-text-secondary); }
+
   .timeline-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; border-bottom: 1px solid var(--color-border); padding-bottom: .55rem; }
   .timeline-heading > span { color: var(--color-text-secondary); font-size: .75rem; }
   .entries > li + li { border-top: 1px solid var(--color-border); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .intro-copy { animation: ledger-enter .33s ease-out both; }
+    .ledger-art { animation: ledger-enter .38s .07s ease-out both; }
+    @keyframes ledger-enter {
+      from { opacity: .45; transform: translateY(7px); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-action:active, .filters button:active,
+    .hero-primary:is(:hover, :focus-visible) > span,
+    .directory a:is(:hover, :focus-visible) .index-arrow { transform: none; }
+  }
 
   @media (min-width: 38rem) {
     .intro { grid-template-columns: minmax(0, 1fr) minmax(9rem, .62fr); gap: 1rem; }
