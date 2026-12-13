@@ -154,6 +154,19 @@ Get-Clipboard -Raw | npm.cmd run archive -- --url "https://chatgpt.com/share/<�
 4. 确认后把 `status` 改为 `public`，提交并推送（Conventional Commits，如 `feat: 新文章 <标题>`），合并到 `main` 后自动发布。
 
 
+### 归档后直接打开本地预览
+
+先在一个终端运行 `npm run dev`。在另一个终端执行：
+
+```bash
+npm run archive -- "对话.md" --preview
+```
+
+`--preview` 也能用于带 `--url` 的本地文件或剪贴板归档。默认访问 `127.0.0.1:4321`；如果开发服务器使用其他端口，加 `--preview-port <端口>`。若改了开发服务器的 `BASE_PATH`，归档终端也要使用相同设置。
+
+仅找到同一归档的本机开发页时才打开默认浏览器。未启动开发服务器或无法打开浏览器时仍会保存归档，并给出可手动打开的链接。私密归档不会打开。默认不访问开发服务器，也不改变草稿可见性或发布状态。
+
+
 ## 备份与恢复
 
 - `npm run backup -- --out "../flow-ledger-backup"` 在仓库外生成新的本地备份目录，包含 `manifest.json` 和 `files/`。默认只纳入公开 Markdown/MDX；`--with-drafts` 与 `--with-private` 是独立开关。归档原始 HTML 快照通过原文 SHA-256 核对归属，按匹配正文的可见性打包；同一指纹匹配多篇时，每篇都须纳入备份。部分旧快照可能被转码或缺少对应指纹，无法核对的会提示数量并跳过，请另行保管。

@@ -50,7 +50,7 @@ npm run new -- notes "一个想法" --slug an-idea
 npm run archive -- --url "https://chatgpt.com/share/<分享ID>" "对话.md"
 ```
 
-分享链接只用于记录来源，不会请求网页或读取登录态。想用 PowerShell 7 剪贴板或导入本地 HTML？见 [内容写作指南](docs/content-guide.md)。
+分享链接只用于记录来源，不会请求网页或读取登录态。先运行 `npm run dev`，归档命令末尾加 `--preview` 可直接打开本地草稿。想用 PowerShell 7 剪贴板或导入本地 HTML？见 [内容写作指南](docs/content-guide.md)。
 
 > [!IMPORTANT]
 > `draft` 可在本地开发预览，但不会进入生产站点；`private` 不生成站点页面。两者都挡不住别人读取公开 Git 仓库和提交历史。**敏感对话、原始快照和备份不要提交到公开仓库。**
