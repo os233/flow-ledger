@@ -30,7 +30,7 @@ jobs:
         run: npm ci
 
       - name: Test archive CLI
-        run: node --test tests/archive.test.mjs
+        run: node --test tests/archive.test.mjs tests/archive-preview.test.mjs
 
       - name: Type check & build
         run: npm run build

@@ -18,6 +18,8 @@
  *   --captured-at YYYY-MM-DD  抓取日期（默认今天）
  *   --status      draft（默认）| private | public
  *   --snapshot                HTML 输入时保存原始页面快照到 content/archives/
+ *   --preview                 归档成功后打开本机开发预览（需先运行 npm run dev）
+ *   --preview-port <port>     自定义开发端口，默认 4321
  *
  * 行为约定（docs/p2-charter.md 隐私影响节）：
  *   - 一律默认 status: draft，绝不自动公开；
@@ -32,6 +34,7 @@ import { decodeBuffer, pickPath, splitFrontmatter, parseSimpleFrontmatter, yamlE
 import { cleanHtmlBody, toMarkdown } from './lib/html-to-md.mjs';
 import { canonicalShareUrl, extractLocalShare } from './lib/chatgpt-share.mjs';
 import { inferProvider } from './lib/provider.mjs';
+import { previewUrl, openArchivePreview } from './lib/archive-preview.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHIVE_DIR = path.join(ROOT, 'content', 'archives');
@@ -122,7 +125,9 @@ async function findArchive(originalHash, shareUrl) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
     const file = path.join(entry.parentPath, entry.name);
     const header = await readArchiveHeader(file);
-    if (header?.originalhash === originalHash && (!shareUrl || header.sourceurl === shareUrl)) return path.relative(ROOT, file);
+    if (header?.originalhash === originalHash && (!shareUrl || header.sourceurl === shareUrl)) {
+      return { file, relative: path.relative(ROOT, file), header };
+    }
   }
 }
 
@@ -140,8 +145,37 @@ async function readShareStdin() {
   return Buffer.concat(chunks, size);
 }
 
+async function showPreview(file, status, originalHash, previewPort, customSlug) {
+  if (status === 'private') {
+    console.log('私密归档不生成预览。');
+    return;
+  }
+  if (path.dirname(file) !== ARCHIVE_DIR || customSlug) {
+    console.log('此归档没有可自动打开的标准地址，请在本地归档列表中查看。');
+    return;
+  }
+  let url;
+  try {
+    url = previewUrl(path.basename(file, '.md'), previewPort, process.env.BASE_PATH);
+  } catch (error) {
+    console.log(`归档已保存，未打开预览：${error.message}`);
+    return;
+  }
+  console.log(`本地预览：${url}`);
+  const result = await openArchivePreview(url, originalHash);
+  if (result === 'opened') console.log('已请求默认浏览器打开预览。');
+  else if (result === 'unavailable') console.log('未能启动默认浏览器，可手动复制上面的链接。');
+  else console.log('未找到本机对应的开发预览；请先运行 npm run dev，再打开上面的链接。');
+}
+
 async function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const preview = args.includes('--preview');
+  const opts = parseArgs(args.filter((arg) => arg !== '--preview'));
+  if (Object.hasOwn(opts, 'preview') || (Object.hasOwn(opts, 'preview-port') && !preview)) {
+    throw new Error('--preview 是无值开关；--preview-port 仅与 --preview 一起使用');
+  }
+  if (preview) previewUrl('check', opts['preview-port'], process.env.BASE_PATH);
   const offlineShare = Object.hasOwn(opts, 'url');
   const fromStdin = offlineShare && opts._[0] === '-';
   let shareUrl;
@@ -159,7 +193,7 @@ async function main() {
     }
   }
   if (!opts._.length || opts._[0] === true) {
-    console.error('用法: npm run archive -- <Markdown/HTML 文件> [--source-url <url>] [--provider claude] [--title "标题"] [--tags a,b] [--snapshot]');
+    console.error('用法: npm run archive -- <Markdown/HTML 文件> [--source-url <url>] [--provider claude] [--title "标题"] [--tags a,b] [--snapshot] [--preview]');
     console.error('离线分享归档: npm run archive -- --url <官方 ChatGPT 分享链接> <本地 Markdown/HTML 文件或 ->');
     process.exit(1);
   }
@@ -281,7 +315,8 @@ async function main() {
   await mkdir(ARCHIVE_DIR, { recursive: true });
   const existing = await findArchive(originalHash, shareUrl);
   if (existing) {
-    console.log(`✓ 已归档 ${existing}，跳过重复输入；原有内容、状态和快照不变`);
+    console.log(`✓ 已归档 ${existing.relative}，跳过重复输入；原有内容、状态和快照不变`);
+    if (preview) await showPreview(existing.file, existing.header.status, originalHash, opts['preview-port'], existing.header.slug);
     return;
   }
   const reserved = new Set();
@@ -355,6 +390,7 @@ async function main() {
     console.log('⚠ status 为 public：合并到 main 后立即公开，请先完成上方核对');
   }
   console.log('后续: npm run dev 预览草稿 → 核对扫描清单与 sourceUrl/provider → 确认后把 status 改为 public');
+  if (preview) await showPreview(full, status, originalHash, opts['preview-port']);
 }
 
 main().catch((err) => {

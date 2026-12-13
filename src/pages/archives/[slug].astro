@@ -19,4 +19,10 @@ const source = {
 };
 ---
 
-<ArticleLayout entry={entry} source={source} />
+<ArticleLayout entry={entry} source={source}>
+  <Fragment slot="source">
+    {import.meta.env.DEV && entry.data.originalHash && (
+      <span hidden data-flow-ledger-archive-preview={entry.data.originalHash}></span>
+    )}
+  </Fragment>
+</ArticleLayout>
