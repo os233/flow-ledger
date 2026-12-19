@@ -53,7 +53,7 @@ npm run archive -- --url "https://chatgpt.com/share/<分享ID>" "对话.md"
 分享链接只用于记录来源，不会请求网页或读取登录态。先运行 `npm run dev`，归档命令末尾加 `--preview` 可直接打开本地草稿。想用 PowerShell 7 剪贴板或导入本地 HTML？见 [内容写作指南](docs/content-guide.md)。
 
 > [!IMPORTANT]
-> `draft` 可在本地开发预览，但不会进入生产站点；`private` 不生成站点页面。两者都挡不住别人读取公开 Git 仓库和提交历史。**敏感对话、原始快照和备份不要提交到公开仓库。**
+> `notes`、`archives`、`projects`、`posts` 的 `draft` 只供本地开发预览，`private` 不生成站点页面；`pages` 没有 `status`，不能用于存草稿或私密内容。构建过滤不保护公开仓库的普通分支、PR 或 Git 历史。**敏感对话、原始快照、备份应存放在仓库外受限目录、独立私有仓库或加密存储；`public/media/` 只放公开附件。**
 
 **本地备份与恢复** · 备份目录必须是仓库外的新目录。默认备份公开内容；`--with-drafts` 带上草稿，`--with-private` 另行加入私密内容。
 
@@ -70,7 +70,7 @@ npm run restore -- --from "../flow-ledger-backup"
 
 ## 项目状态
 
-基础站和写作导入／导出（P0、P1）已验收，手工／离线归档（P2 首批）已可用。**个人版核心流程已通过 1.0 验收，尚未发布 `v1.0.0`。**
+基础站和写作导入／导出（P0、P1）已验收，手工／离线归档（P2 首批）已可用。个人版核心流程已有历史验收记录；本轮工程基线尚待 Windows 实机与线上验证，未发布 `v1.0.0`。
 
 - 草稿与所对应的原始 HTML 快照可以备份并原样恢复；恢复后重复归档仍会跳过。
 - 草稿不会进入生产页面和搜索索引；改为公开后，可在本地生产预览中搜索并打开。
@@ -97,12 +97,14 @@ public/media/  图片与附件
 ### 本地检查
 
 ```bash
-node --test tests/archive.test.mjs
+npm test
 npm run build
 npm run check:links
 npm run check:visibility
 npm run preview
 ```
+
+`npm test` 运行归档、预览、备份、缓存刷新和项目卡片的离线回归；Windows/Linux 备份矩阵继续独立保留。
 
 `build` 执行类型检查并生成 `dist/` 和搜索索引；链接和可见性由下面两条检查命令单独验证。只做类型检查可运行 `npm run check`。
 
@@ -116,6 +118,7 @@ npm run preview
 
 ## 更多文档
 
+- [现行开发计划](docs/development-plan.md) · [个人版 1.0 验收记录](docs/personal-acceptance.md)
 - [内容写作指南](docs/content-guide.md) · 字段、导入、归档示例与隐私红线
 - [架构说明](docs/architecture.md) · 内容模型、缓存和部署设计
 - 验收记录：[P0 基础站](docs/p0-acceptance.md) · [P1 导入导出](docs/p1-acceptance.md) · [P2 手工归档](docs/p2-acceptance.md)

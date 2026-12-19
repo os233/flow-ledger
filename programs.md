@@ -8,7 +8,7 @@ Flow Ledger（流水账）是一个“先记下、再整理、可长期保存”
 
 ## 当前阶段
 
-当前代码基线已完成 **P0：可发布基础站** 与 **P1：写作导入导出**（验收记录见 `docs/p0-acceptance.md`、`docs/p1-acceptance.md`），并已实施 **P2 首批：手工归档流**（见 `docs/p2-acceptance.md`）。P2 其余能力（Worker 在线解析、逐平台适配器、LLM 增强）与 P3（主题市场）仍是后续阶段规划，不能视为已上线能力。推进阶段变化以开发计划书及用户确认的任务为准。
+当前代码基线已完成 **P0：可发布基础站** 与 **P1：写作导入导出**（验收记录见 `docs/p0-acceptance.md`、`docs/p1-acceptance.md`），并已实施 **P2 首批：手工归档流**（见 `docs/p2-acceptance.md`）。P2 其余能力（Worker 在线解析、逐平台适配器、LLM 增强）与 P3（主题市场）仍是后续阶段规划，不能视为已上线能力。现行路线以[开发计划书](docs/development-plan.md)为准。个人版 1.0 处于工程收尾与验收阶段，实机和线上检查见[个人版验收记录](docs/personal-acceptance.md)，不等同于已发布版本。
 
 ## 技术架构
 
@@ -35,7 +35,7 @@ Flow Ledger（流水账）是一个“先记下、再整理、可长期保存”
 
 常用通用字段为 `title`、`date`、`updated`、`tags`、`status`、`summary`。归档、项目和页面有各自的附加字段与约束，新增内容时查阅 [内容写作规范](docs/content-guide.md)，不要只依赖本概览。
 
-`status` 有三种值：`public` 可发布；`draft` 在生产构建中不显示、本地开发可预览；`private` 在任何构建中都不得生成页面，也不得进入列表、RSS 或 sitemap。私密信息不能靠浏览器端隐藏保护。
+三态仅适用于 `notes`、`archives`、`projects`、`posts`：`public` 可发布，`draft` 仅可在本地开发预览，`private` 不生成页面或进入列表、RSS、sitemap 和搜索。`pages` 无 `status`，不是草稿或私密容器。公开仓库分支、PR 和 Git 历史不提供私密访问控制；私密材料存放于仓库外受限目录、独立私有仓库或加密存储，`public/media/` 只存公开附件。
 
 ### 代码目录
 
@@ -53,7 +53,7 @@ Flow Ledger（流水账）是一个“先记下、再整理、可长期保存”
 
 ## 开发规范
 
-- 开发任务先读仓库外开发计划书，并核对 README、架构说明、内容指南和相关源码；计划书与实现冲突时先向用户确认。
+- 开发任务先读[现行计划书](docs/development-plan.md)，并核对 README、架构说明、内容指南和相关源码；存在实质冲突时报告差异，只暂停冲突部分。
 - 保持 `main` 可发布；功能在 `feat/<name>` 分支开发，经 PR 合并。提交使用 Conventional Commits，例如 `feat:`、`fix:`、`docs:`、`chore:`。
 - `content/` 是唯一内容源。字段必须符合 schema 与内容指南；文件名通常采用 `YYYY-MM-DD-slug.md`。
 - `private` 内容不能进入任何线上产物。新增列表、详情、RSS、sitemap 路由时都要遵守统一可见性逻辑。
@@ -67,7 +67,7 @@ Flow Ledger（流水账）是一个“先记下、再整理、可长期保存”
 要求 Node.js ≥ 22.12（Astro 7 的最低要求；CI 与部署使用 Node 24 LTS）。
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -75,6 +75,7 @@ npm run dev
 
 | 命令 | 用途 |
 | --- | --- |
+| `npm test` | 运行离线回归 |
 | `npm run check` | Astro 同步并执行类型检查 |
 | `npm run build` | 检查并构建静态产物到 `dist/` |
 | `npm run preview` | 本地预览构建产物 |

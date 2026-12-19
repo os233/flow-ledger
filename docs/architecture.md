@@ -39,15 +39,15 @@ flow-ledger/
 
 ### 1. 内容可见性（安全约束）
 
-`src/lib/content.ts` 的 `isVisible()` 是唯一判定入口：
+`notes`、`archives`、`projects`、`posts` 支持三态。列表与详情通过 `src/lib/content.ts` 的 `isVisible()` 筛选；RSS 单独限定为 `public`：
 
 - `private`：任何构建（包括本地 dev）都不生成页面、不进列表、不进 RSS/sitemap；
 - `draft`：生产构建不可见，`astro dev` 可见并带「草稿」徽章；
 - `public`：始终可见。
 
-每个 `getStaticPaths` 与列表页都必须经过 `isVisible` 过滤。**不得依赖前端隐藏私密内容**（计划书第 4 节）。
+上述集合的详情路由与列表必须执行构建期过滤，不能仅靠前端隐藏。独立页面集合 `pages` 没有 `status`；`/about/` 直接读取 `content/pages/about.md`，不经过三态过滤，不能用作草稿或私密容器。
 
-**仓库隐私红线**：`private` 的构建期过滤不是访问控制，公开仓库及其 Git 历史可被读取，敏感内容不得提交到公开仓库。
+**仓库隐私红线**：构建过滤不是访问控制。公开仓库的普通分支、PR 和 Git 历史均不提供私密访问控制；私密内容存放在仓库外受限目录、独立私有仓库或加密存储。仅可公开的附件才放入可直接访问的 `public/media/`。
 
 ### 2. 部署 base 与站点地址
 
@@ -65,7 +65,9 @@ GitHub Pages 项目站点部署在 `<owner>.github.io/flow-ledger/` 子路径下
 ### 4. GitHub 项目数据
 
 - `content/projects/*.md` 只写 `repo: owner/name` 等人工描述；
-- `scripts/fetch-github-data.mjs` 读出全部 repo 标识，调用 REST API，按当前内容的 repo 白名单重建写入 `src/data/github-cache.json`（失败仓库保留旧值，已移除的仓库不再残留）；
+- `scripts/fetch-github-data.mjs` 调用 REST API，按当前内容的 repo 白名单更新 `src/data/github-cache.json`。部分请求失败保留对应旧值，没有旧值则继续缺失；至少一个目标且全部失败时保留整个原文件，退出非零。已移除项目在可写入的轮次清理。损坏 JSON 有明确告警并允许从空重建，致命读写错误退出非零；
+- 缓存不记录写入所属仓库自身的 `pushedAt`，避免刷新提交改写自身推送时间后再次触发刷新。有成功结果时逐步移除残留字段；显示端也不采用旧的自身推送时间。外部项目缓存时间显示为固定绝对日期。
+- `fetchedAt` 是缓存最后写入时间，不是最后一次检查时间；无变化时文件字节不变，检查统计写入日志；
 - 构建期 `ProjectCard` 直接 import 该 JSON——构建不依赖网络；
 - `refresh-github-data.yml` 每日 UTC 02:23 刷新，数据有变化才提交，并在提交后显式 `workflow_dispatch` 触发 Deploy（GITHUB_TOKEN 的 push 不会自动触发其他工作流），token 仅存在于 Actions 运行时。
 
@@ -73,9 +75,10 @@ GitHub Pages 项目站点部署在 `<owner>.github.io/flow-ledger/` 子路径下
 
 | 工作流 | 触发 | 步骤 |
 | --- | --- | --- |
-| CI | PR | npm ci → 归档 CLI 回归 → sync+check+build → check-links |
-| Deploy | push main / 手动 | npm ci → build（注入 SITE/BASE_PATH）→ check-links → upload → deploy-pages |
-| Refresh GitHub data | 每日定时 / 手动 | fetch 数据 → 有变化则提交 → 提交后触发 Deploy |
+| CI | PR | Linux：npm ci → npm test → sync+check+build → check-links → check-visibility |
+| Backup and restore | 相关文件变更的 PR | Linux / Windows：npm ci → node --test tests/backup.test.mjs |
+| Deploy | push main / 手动 | npm ci → build（注入 SITE/BASE_PATH）→ check-links → check-visibility → upload → deploy-pages |
+| Refresh GitHub data | 每日定时 / 手动 | fetch 数据（致命失败停止）→ 有变化则提交 → 提交后触发 Deploy |
 
 仓库规范：`main` 始终可发布；功能走 `feat/<name>` 分支 PR 合并；Conventional Commits；Dependabot（npm + actions）周更。
 
