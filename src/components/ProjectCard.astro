@@ -6,7 +6,7 @@
  */
 import cache from '@/data/github-cache.json';
 import type { CollectionEntry } from 'astro:content';
-import { formatDate, formatStars, relativeDays, withBase } from '@/lib/site';
+import { GITHUB_REPO_URL, formatDate, formatStars, withBase } from '@/lib/site';
 
 interface RepoData {
   description?: string;
@@ -28,6 +28,12 @@ const { repo, homepage, featured } = entry.data;
 const cached = (cache.repos as Record<string, RepoData | undefined>)[repo];
 const repoUrl = cached?.htmlUrl ?? `https://github.com/${repo}`;
 const description = entry.data.summary ?? cached?.description ?? '暂无简介';
+// 旧缓存可能还留有本站机器人提交的推送时间，不能作为开发更新时间展示。
+const ownRepo = process.env.GITHUB_REPOSITORY || new URL(GITHUB_REPO_URL).pathname.slice(1);
+const pushedAt = repo.toLowerCase() !== ownRepo.toLowerCase() && cached?.pushedAt
+  ? new Date(cached.pushedAt)
+  : undefined;
+const pushedDate = pushedAt && Number.isFinite(pushedAt.getTime()) ? formatDate(pushedAt) : undefined;
 ---
 
 <article
@@ -96,12 +102,11 @@ const description = entry.data.summary ?? cached?.description ?? '暂无简介';
       )
     }
     {
-      cached?.pushedAt && (
+      pushedDate && (
         <div>
           <dt class="sr-only">最近更新</dt>
           <dd>
-            更新于 {relativeDays(new Date(cached.pushedAt))}
-            <span class="sr-only">（{formatDate(new Date(cached.pushedAt))}）</span>
+            更新于 <time datetime={pushedDate}>{pushedDate}</time>
           </dd>
         </div>
       )

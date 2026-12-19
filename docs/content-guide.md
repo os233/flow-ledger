@@ -1,6 +1,6 @@
 # 内容写作规范
 
-所有内容都是 `content/` 下的 Markdown 文件，Frontmatter 由 Zod 在构建期校验，字段写错会在 `npm run build` 时直接报错。
+所有内容都是 `content/` 下的 Markdown 文件，Frontmatter 由 Zod 在构建期校验，违反 schema 的字段值会在 `npm run build` 时报错。
 
 ## 目录与类型
 
@@ -13,6 +13,8 @@
 | `content/pages/` | 关于等单页 | 仅 `title`、`updated`、`summary` |
 
 ## 通用字段
+
+以下字段适用于 `notes`、`archives`、`projects`、`posts`。
 
 ```yaml
 ---
@@ -27,15 +29,17 @@ summary: 可选，摘要，用于列表卡片与 SEO 描述
 
 ### status 的含义（重要）
 
-- `public`：公开发布，进入站点、RSS、站点地图；
-- `draft`：写作中。生产构建不可见，本地 `npm run dev` 可见并带「草稿」徽章；
-- `private`：私密内容。**任何构建都不包含**（无页面、无列表、无 RSS），只保存在仓库中。不要依赖前端隐藏私密内容。
+三态只适用于上述四类内容。独立页面集合 `pages` 没有 `status` 字段；当前 `/about/` 直接渲染 `content/pages/about.md`，不经过三态过滤。不要把 `content/pages/` 当作草稿或私密容器。
 
-> **隐私红线（计划书第 4 节）**：`private` 的构建期过滤**不是访问控制**。
+- `public`：可公开发布，也可进入 RSS、站点地图和搜索索引；
+- `draft`：写作中。生产构建不可见，本地 `npm run dev` 可见并带「草稿」徽章；
+- `private`：不生成站点页面，也不进入列表、RSS、站点地图或搜索。该标记仅控制构建，不提供私密存储。
+
+> **隐私红线**：`draft` 和 `private` 的构建期过滤**不是访问控制**。
 >
-> - 公开 Git 仓库及其**全部历史**中的文件对任何人都可读——敏感内容（密码、密钥、住址、他人隐私等）**不得提交到公开仓库**，即使构建会过滤也不例外；
-> - 私密内容的正确存放位置：本地未提交文件、私有仓库/私有分支，或加密备份；
-> - 误提交敏感内容时按泄露事件处理：从工作区删除后还必须**清除 Git 历史**（如 `git filter-repo`），已发布过的话同时轮换可能泄露的凭据；
+> - 公开 Git 仓库的普通分支、PR 和 Git 历史均不提供私密访问控制。敏感内容（密码、密钥、住址、他人隐私等）不得提交到其中，即使该分支未合并或构建会过滤也不例外；
+> - 私密内容应保存在仓库外受限目录、独立私有仓库或加密存储中；
+> - 误提交敏感内容时按泄露事件处理：从工作区删除后还必须**清除 Git 历史**（如 `git filter-repo`），可能泄露的凭据应立即轮换；
 > - 构建回归：`scripts/check-visibility.mjs` 以私密/草稿夹具自动验证产物不泄漏（CI 与本地 `npm run check:visibility` 均会执行）。
 
 ## 各类型示例
@@ -110,7 +114,7 @@ npm run archive -- 对话.md --source-url https://chatgpt.com/share/xxxx --slug 
 - `npm run archive` 按原始文件字节的 SHA-256 识别重复：文件改名后仍会跳过，不覆盖已有条目，也不另存快照；同标题但原文不同仍可分别归档。没有 `originalHash` 的旧条目不参与判断；批量 `npm run import` 的行为不变。
 - 一律默认 `status: draft`，绝不自动公开；
 - 本机正则扫描疑似邮箱、API key、手机号、私钥块、JWT 等，逐条提示人工核对；
-- `--snapshot` 把原始 HTML 按原字节存到 `content/archives/`（构建产物不包含，仅入 Git 保存）——**不要**把快照放进 `public/media/`，静态托管下未引用文件也能被直接 URL 访问。
+- `--snapshot` 把原始 HTML 按原字节存到 `content/archives/`（归档集合不渲染此 HTML）。保留原始快照前先核对权限和隐私；敏感快照不要提交至公开 Git 仓库，也不要把快照放进 `public/media/`。
 
 发布流程：`npm run dev` 预览草稿 → 逐条核对扫描清单、`sourceUrl`/`provider` → 确认后把 `status` 改为 `public`。
 

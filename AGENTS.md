@@ -2,7 +2,7 @@
 
 ## 权威资料与开始任务
 
-- 项目需求、分期规划与技术决策以仓库外计划书 `D:\project\src\flow-ledger计划书\flow-ledger-development-plan.md` 为准。开始开发任务前先阅读；计划书与代码/文档冲突时，暂停冲突部分并向用户说明差异、确认依据后再改。
+- [现行开发计划书](docs/development-plan.md)是项目定位、分期与范围的入口。执行范围以用户当前指令为准；实际行为以源码和配置为准，完成状态以验收记录为准。若存在实质冲突，先报告差异，只暂停冲突部分。
 - 同时阅读 `README.md`、`docs/architecture.md`、`docs/content-guide.md` 中与任务相关的部分。项目总览见根目录 `programs.md`。
 - 动手前确认当前阶段。当前仓库已完成 **P0：可发布基础站** 与 **P1：写作导入导出**（验收见 `docs/p0-acceptance.md`、`docs/p1-acceptance.md`），并已实施 **P2 首批：手工归档流**（见 `docs/p2-acceptance.md`）；P2 其余能力（Worker 在线解析、适配器、LLM 增强）与 P3（主题市场）属于后续规划。不要把规划能力写成已实现功能。
 
@@ -11,7 +11,8 @@
 Flow Ledger 是“先记下、再整理、可长期保存”的个人数字花园。速记（notes）、AI 对话归档（archives）、GitHub 项目（projects）、正式博客（posts）共用 Markdown 内容资产，并静态发布到 GitHub Pages。
 
 - `content/{notes,archives,projects,posts,pages}` 是唯一内容源；元数据由 Astro Content Collections 与 Zod 校验。
-- `status: private` 的条目不得生成页面，也不得进入列表、RSS 或 sitemap；不可用前端隐藏替代构建期过滤。`draft` 在生产构建不可见，可在本地开发预览。
+- `notes`、`archives`、`projects`、`posts` 支持 `status`：`private` 不生成页面、不进入列表、RSS、sitemap 或搜索；`draft` 仅可在本地开发预览。`pages` 没有 `status`，不可作为草稿或私密容器。
+- 公开仓库的普通分支、PR 和 Git 历史没有私密访问控制。私密内容保存在仓库外受限目录、独立私有仓库或加密存储；`public/media/` 只存可公开附件。
 - 当前技术栈：Astro 7、TypeScript、Markdown/MDX、Tailwind CSS 4（`@tailwindcss/vite`）、RSS、sitemap、Shiki、Pagefind 搜索（P1 接入）。部署目标是 GitHub Pages，项目基础路径 `/flow-ledger/`。
 - 当前实现与模块、内容字段和脚本以 `docs/architecture.md`、`docs/content-guide.md`、源码及 `package.json` 为准。
 - `main` 始终保持可发布；功能使用 `feat/<name>` 分支并通过 PR 合并。提交信息遵循 Conventional Commits（如 `feat:`、`fix:`、`docs:`、`chore:`）。
@@ -56,7 +57,8 @@ AI 代理作为协作开发者，负责理解任务、定位代码和规范、�
 ## 常用命令
 
 ```bash
-npm install        # 安装依赖
+npm ci             # 按锁文件安装依赖
+npm test           # 离线回归：归档、预览、备份、缓存、项目卡片
 npm run dev        # 本地开发服务器
 npm run check      # Astro 同步与类型检查
 npm run build      # 检查并构建到 dist/（含 Pagefind 索引）
