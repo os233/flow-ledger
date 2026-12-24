@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-23T08:52:02.449Z",
+  "fetchedAt": "2026-12-24T08:57:08.097Z",
   "repos": {
     "os233/flow-ledger": {
       "description": "基于 Astro 7、Tailwind CSS 4 与 Pagefind 构建的个人数字花园静态站：支持 Markdown 灵感速记、本地 AI/ChatGPT 对话去重归档、GitHub 项目卡片与全文搜索。",
@@ -13,7 +13,7 @@
       "stars": 1649,
       "forks": 853,
       "language": "TypeScript",
-      "pushedAt": "2026-12-22T12:43:20Z",
+      "pushedAt": "2026-12-23T14:57:53Z",
       "htmlUrl": "https://github.com/YYsuni/2025-blog-public"
     },
     "os233/WaterReminder": {
