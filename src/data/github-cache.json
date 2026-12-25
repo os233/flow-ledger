@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-24T08:57:08.097Z",
+  "fetchedAt": "2026-12-25T09:07:25.812Z",
   "repos": {
     "os233/flow-ledger": {
       "description": "基于 Astro 7、Tailwind CSS 4 与 Pagefind 构建的个人数字花园静态站：支持 Markdown 灵感速记、本地 AI/ChatGPT 对话去重归档、GitHub 项目卡片与全文搜索。",
@@ -11,9 +11,9 @@
     "YYsuni/2025-blog-public": {
       "description": "开源blog，让你不写代码就开始写 blog，管理 blog 内容。无需服务器，无需费用。",
       "stars": 1649,
-      "forks": 853,
+      "forks": 852,
       "language": "TypeScript",
-      "pushedAt": "2026-12-23T14:57:53Z",
+      "pushedAt": "2026-12-24T15:50:02Z",
       "htmlUrl": "https://github.com/YYsuni/2025-blog-public"
     },
     "os233/WaterReminder": {
